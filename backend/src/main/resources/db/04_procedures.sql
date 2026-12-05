@@ -1,124 +1,59 @@
-DROP PROCEDURE IF EXISTS sp_dispatch_next;
--- END_STATEMENT
-CREATE PROCEDURE sp_dispatch_next(
-    OUT p_assignment_id BIGINT,
-    OUT p_incident_id BIGINT,
-    OUT p_operator_id BIGINT
-)
+DELIMITER //
+CREATE PROCEDURE sp_assign_next(OUT p_incident_id BIGINT, OUT p_operator_id BIGINT)
 BEGIN
-    DECLARE v_cand_inc_id BIGINT DEFAULT NULL;
-    DECLARE v_inc_id BIGINT DEFAULT NULL;
-    DECLARE v_inc_lat DECIMAL(10, 7);
-    DECLARE v_inc_lng DECIMAL(10, 7);
-    DECLARE v_cand_op_id BIGINT DEFAULT NULL;
-    DECLARE v_op_id BIGINT DEFAULT NULL;
-    DECLARE v_inc_offset INT DEFAULT 0;
-    DECLARE v_op_offset INT DEFAULT 0;
-    DECLARE v_done_inc BOOLEAN DEFAULT FALSE;
-    DECLARE v_done_op BOOLEAN DEFAULT FALSE;
+  DECLARE v_inc BIGINT DEFAULT NULL; -- id of incident
+  DECLARE v_op  BIGINT DEFAULT NULL; -- id of operator
+  DECLARE v_lat DECIMAL(9,6);
+  DECLARE v_lng DECIMAL(9,6);
 
-    DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+  -- tuning constants (justify these in the design notes)
+  DECLARE c_severity_weight INT DEFAULT 10;   -- points per severity level
+  DECLARE c_aging_rate      INT DEFAULT 10;   -- points per minute waiting
 
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SET p_assignment_id = NULL;
-        SET p_incident_id = NULL;
-        SET p_operator_id = NULL;
-    END;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION  -- if any error happend rollback and send the error
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
-    SET p_assignment_id = NULL;
-    SET p_incident_id = NULL;
-    SET p_operator_id = NULL;
+  SET p_incident_id = NULL;   -- output
+  SET p_operator_id = NULL;   -- output
 
-    START TRANSACTION;
+  SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+  START TRANSACTION;
 
-    inc_loop: WHILE NOT v_done_inc AND v_inc_offset < 500 DO
-        SET v_cand_inc_id = NULL;
-        SELECT id
-          INTO v_cand_inc_id
-          FROM incidents
-         WHERE status = 'pending'
-         ORDER BY (severity * 10.0 + (TIMESTAMPDIFF(SECOND, created_at, NOW(3)) / 60.0) * 2.0) DESC,
-                  created_at ASC,
-                  id ASC
-         LIMIT 1 OFFSET v_inc_offset;
+  -- 1) highest effective priority among unassigned incidents, skipping rows other workers hold
+  SELECT i.incident_id, i.lat, i.lng
+    INTO v_inc, v_lat, v_lng
+  FROM incidents i
+  WHERE NOT EXISTS (SELECT 1 FROM assignments a WHERE a.incident_id = i.incident_id) -- if it not assighned yet
+  ORDER BY (i.severity * c_severity_weight
+            + TIMESTAMPDIFF(SECOND, i.reported_at, NOW()) / 60 * c_aging_rate) DESC, -- getdiffreance between time in second
+           i.incident_id
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED;  -- lock the choosed incident and if other one need this highest priority not give to him and make him to skip to the next one
 
-        IF v_cand_inc_id IS NULL THEN
-            SET v_done_inc = TRUE;
-        ELSE
-            SET v_inc_id = NULL;
-            SELECT id, latitude, longitude
-              INTO v_inc_id, v_inc_lat, v_inc_lng
-              FROM incidents
-             WHERE id = v_cand_inc_id
-               AND status = 'pending'
-             FOR UPDATE SKIP LOCKED;
+  IF v_inc IS NOT NULL THEN
+    -- 2) nearest available operator, skipping operators another worker already locked
+    SELECT operator_id INTO v_op
+    FROM operators
+    WHERE duty_status = 'available'
+      AND current_lat IS NOT NULL
+    ORDER BY ST_Distance_Sphere(POINT(current_lng, current_lat), POINT(v_lng, v_lat))
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED;
 
-            IF v_inc_id IS NOT NULL THEN
-                SET v_done_inc = TRUE;
-            ELSE
-                SET v_inc_offset = v_inc_offset + 1;
-            END IF;
-        END IF;
-    END WHILE inc_loop;
+    IF v_op IS NOT NULL THEN
+      INSERT INTO assignments (incident_id, operator_id, assigned_at)
+      VALUES (v_inc, v_op, NOW());
 
-    IF v_inc_id IS NULL THEN
-        COMMIT;
-    ELSE
-        op_loop: WHILE NOT v_done_op AND v_op_offset < 500 DO
-            SET v_cand_op_id = NULL;
-            SELECT user_id
-              INTO v_cand_op_id
-              FROM operators
-             WHERE status = 'available'
-               AND latitude IS NOT NULL
-               AND longitude IS NOT NULL
-             ORDER BY ST_Distance_Sphere(POINT(longitude, latitude), POINT(v_inc_lng, v_inc_lat)) ASC,
-                      user_id ASC
-             LIMIT 1 OFFSET v_op_offset;
+      UPDATE operators SET duty_status = 'on_mission' WHERE operator_id = v_op;
 
-            IF v_cand_op_id IS NULL THEN
-                SET v_done_op = TRUE;
-            ELSE
-                SET v_op_id = NULL;
-                SELECT user_id
-                  INTO v_op_id
-                  FROM operators
-                 WHERE user_id = v_cand_op_id
-                   AND status = 'available'
-                 FOR UPDATE SKIP LOCKED;
-
-                IF v_op_id IS NOT NULL THEN
-                    SET v_done_op = TRUE;
-                ELSE
-                    SET v_op_offset = v_op_offset + 1;
-                END IF;
-            END IF;
-        END WHILE op_loop;
-
-        IF v_op_id IS NULL THEN
-            ROLLBACK;
-        ELSE
-            INSERT INTO assignments (incident_id, operator_id, status, assigned_at)
-            VALUES (v_inc_id, v_op_id, 'assigned', NOW(3));
-
-            SET p_assignment_id = LAST_INSERT_ID();
-            SET p_incident_id = v_inc_id;
-            SET p_operator_id = v_op_id;
-
-            UPDATE incidents
-               SET status = 'assigned',
-                   assigned_at = NOW(3)
-             WHERE id = v_inc_id;
-
-            UPDATE operators
-               SET status = 'busy',
-                   updated_at = NOW(3)
-             WHERE user_id = v_op_id;
-
-            COMMIT;
-        END IF;
+      SET p_incident_id = v_inc;
+      SET p_operator_id = v_op;
     END IF;
-END;
--- END_STATEMENT
+  END IF;
+
+  COMMIT;
+END //
+DELIMITER ;
