@@ -12,8 +12,10 @@ import com.dispatch.websocket.RealtimeEventPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -28,18 +30,21 @@ public class DispatchService {
     private final OperatorRepository operatorRepository;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final boolean schedulerEnabled;
+    private final JdbcTemplate jdbcTemplate;
 
     public DispatchService(
             AssignmentRepository assignmentRepository,
             IncidentRepository incidentRepository,
             OperatorRepository operatorRepository,
             RealtimeEventPublisher realtimeEventPublisher,
+            JdbcTemplate jdbcTemplate,
             @Value("${app.dispatch.scheduler-enabled:true}") boolean schedulerEnabled
     ) {
         this.assignmentRepository = assignmentRepository;
         this.incidentRepository = incidentRepository;
         this.operatorRepository = operatorRepository;
         this.realtimeEventPublisher = realtimeEventPublisher;
+        this.jdbcTemplate = jdbcTemplate;
         this.schedulerEnabled = schedulerEnabled;
     }
 
@@ -93,5 +98,15 @@ public class DispatchService {
         } catch (Exception ex) {
             log.warn("Scheduled dispatch tick failed: {}", ex.getMessage());
         }
+    }
+
+    /**
+     * Resets the dispatch data by clearing assignments and incidents without using Docker.
+     */
+    @Transactional
+    public void resetDispatchData() {
+        jdbcTemplate.update("DELETE FROM assignments");
+        jdbcTemplate.update("DELETE FROM incidents");
+        jdbcTemplate.update("UPDATE operators SET duty_status = 'off_duty'");
     }
 }

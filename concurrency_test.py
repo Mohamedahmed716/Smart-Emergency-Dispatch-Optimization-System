@@ -9,6 +9,13 @@ citizens = []
 operators = []
 
 
+def reset_dispatch_state(admin_header):
+    """Reset incidents and assignments through the admin API."""
+    r = requests.post(f"{BASE_URL}/dispatch/reset", headers=admin_header, timeout=15)
+    if r.status_code != 204:
+        raise RuntimeError(f"Dispatch reset failed (HTTP {r.status_code}): {r.text}")
+
+
 # ======================================================================
 # SETUP HELPERS (run before any timed test, so they don't affect timing)
 # ======================================================================
@@ -19,17 +26,28 @@ def setup_user(i, role):
     Tests: nothing. This is setup only. The register call is allowed to fail
     with "already exists" on reruns, because login works either way.
     """
-    creds = {"username": f"{role}{i}", "email": f"{role}{i}@test.com",
+    creds = {"name": f"{role.capitalize()} {i}",
+             "email": f"{role}{i}@test.com",
              "password": "pass1234", "role": role}
 
-    # Ignore the result: on a rerun the user already exists and this just fails harmlessly
-    requests.post(f"{BASE_URL}/auth/register", json=creds)
+    # Register the user
+    requests.post(f"{BASE_URL}/auth/register", json=creds, timeout=10)
 
     r = requests.post(f"{BASE_URL}/auth/login",
-                      json={"email": creds["email"], "password": creds["password"]})
+                      json={"email": creds["email"], "password": creds["password"]},
+                      timeout=10)
+
+    if r.status_code != 200:
+        raise RuntimeError(
+            f"Login failed for {creds['email']} (HTTP {r.status_code}): {r.text}"
+        )
+
+    body = r.json()
+    if "token" not in body:
+        raise RuntimeError(f"Login response missing token for {creds['email']}: {body}")
 
     # Every later request attaches this header to prove who is calling
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+    return {"Authorization": f"Bearer {body['token']}"}
 
 
 def random_point():
@@ -71,7 +89,7 @@ def operator_on_duty(header: dict, results: list, barrier: threading.Barrier):
             barrier.wait(timeout=15)  # wait for all threads; timeout raises instead of hanging forever
 
         r = s.patch(f"{BASE_URL}/operators/me/status",
-                    json={"status": "ON_DUTY"}, headers=header)
+                    json={"status": "ON_DUTY"}, headers=header, timeout=15)
         results.append(r.status_code)  # list.append is thread-safe
 
     except Exception as e:
@@ -96,7 +114,7 @@ def start_incident(header: dict, results: list, barrier: threading.Barrier):
         if barrier:
             barrier.wait(timeout=15)  # all threads are released together here
 
-        r = s.post(f"{BASE_URL}/incidents", json=body, headers=header)
+        r = s.post(f"{BASE_URL}/incidents", json=body, headers=header, timeout=15)
         results.append(r.status_code)
 
     except Exception as e:
@@ -159,14 +177,27 @@ def operators_on_duty_spike(citizens, operators):
 
 if __name__ == "__main__":
     # Setup: register and log in everyone BEFORE the timed part
-    citizens  = [setup_user(i, "citizen")  for i in range(N)]
+    citizens = [setup_user(i, "citizen") for i in range(N)]
     operators = [setup_user(i, "operator") for i in range(N)]
+
+    admin_login = requests.post(
+        f"{BASE_URL}/auth/login",
+        json={"email": "admin@dispatch.local", "password": "Admin123!"},
+        timeout=10,
+    )
+    admin_login.raise_for_status()
+    admin_header = {"Authorization": f"Bearer {admin_login.json()['token']}"}
 
     # Assignment picks the nearest operator, so each one needs a location first
     for h in operators:
-        requests.patch(f"{BASE_URL}/operators/me/location", json=random_point(), headers=h)
+        requests.patch(
+            f"{BASE_URL}/operators/me/location",
+            json=random_point(),
+            headers=h,
+            timeout=10,
+        )
 
-    # TODO: we need a way to clear the changes made (incidents made, operators on duty)
-    # between these two tests, otherwise the second one starts with leftover state
+    reset_dispatch_state(admin_header)
     print("incident spike:", incident_spike(citizens, operators))
+    reset_dispatch_state(admin_header)
     print("on-duty spike: ", operators_on_duty_spike(citizens, operators))

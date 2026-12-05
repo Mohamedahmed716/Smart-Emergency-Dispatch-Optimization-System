@@ -27,4 +27,12 @@ public class DispatchController {
     public ResponseEntity<DispatchTriggerResponse> trigger() {
         return ResponseEntity.ok(dispatchService.triggerDispatch());
     }
+
+    @PostMapping("/reset")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Reset incidents and assignments for load testing (Admin)")
+    public ResponseEntity<Void> reset() {
+        dispatchService.resetDispatchData();
+        return ResponseEntity.noContent().build();
+    }
 }
