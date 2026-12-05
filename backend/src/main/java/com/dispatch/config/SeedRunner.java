@@ -75,9 +75,9 @@ public class SeedRunner implements ApplicationRunner {
             return;
         }
         String hash = passwordEncoder.encode(rawPassword);
-        long userId = userRepository.insert(name, email, hash, role);
+        long userId = userRepository.insert(name, email, null, hash, role);
         if (role == Role.OPERATOR) {
-            operatorRepository.createForUser(userId);
+            operatorRepository.createForUser(userId, String.format("OP-%06d", userId));
             if (lat != null && lng != null) {
                 operatorRepository.updateLocation(userId, lat, lng);
             }

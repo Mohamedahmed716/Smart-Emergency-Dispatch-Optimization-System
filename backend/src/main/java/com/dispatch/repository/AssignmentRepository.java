@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.CallableStatement;
 import java.sql.Timestamp;
@@ -17,27 +18,37 @@ import java.util.Optional;
 @Repository
 public class AssignmentRepository {
 
-    public record DispatchResult(long assignmentId, long incidentId, long operatorId) {}
+    public record DispatchResult(long assignmentId, long incidentId, long operatorId) {
+    }
 
+    /**
+     * assignments.status is a GENERATED column (derived from arrived_at / resolved_at),
+     * so it is only ever read here, never written.
+     * inc_status is the status of the incident's most recent assignment.
+     */
     private static final String BASE_SELECT = """
-            SELECT a.id,
+            SELECT a.assignment_id AS id,
                    a.incident_id,
                    a.operator_id,
-                   u.name AS operator_name,
+                   u.full_name AS operator_name,
                    a.status,
                    a.assigned_at,
                    a.arrived_at,
                    a.resolved_at,
                    i.citizen_id AS inc_citizen_id,
-                   i.latitude AS inc_latitude,
-                   i.longitude AS inc_longitude,
+                   i.lat AS inc_latitude,
+                   i.lng AS inc_longitude,
                    i.severity AS inc_severity,
                    i.description AS inc_description,
-                   i.status AS inc_status,
-                   i.created_at AS inc_created_at
+                   (SELECT a2.status
+                      FROM assignments a2
+                     WHERE a2.incident_id = i.incident_id
+                     ORDER BY a2.assignment_id DESC
+                     LIMIT 1) AS inc_status,
+                   i.reported_at AS inc_created_at
             FROM assignments a
-            JOIN users u ON u.id = a.operator_id
-            JOIN incidents i ON i.id = a.incident_id
+            JOIN users u ON u.user_id = a.operator_id
+            JOIN incidents i ON i.incident_id = a.incident_id
             """;
 
     private static final RowMapper<AssignmentResponse> ASSIGNMENT_ROW_MAPPER = (rs, rowNum) -> {
@@ -77,6 +88,7 @@ public class AssignmentRepository {
 
     /**
      * Intentionally non-transactional so sp_dispatch_next manages its own START TRANSACTION / COMMIT / ROLLBACK.
+     * The procedure itself must be updated to the new schema (operators.duty_status, incidents.lat/lng, etc.).
      */
     public Optional<DispatchResult> callDispatchNext() {
         return namedJdbc.getJdbcTemplate().execute(
@@ -102,7 +114,7 @@ public class AssignmentRepository {
 
     public Optional<AssignmentResponse> findById(long id) {
         List<AssignmentResponse> rows = namedJdbc.query(
-                BASE_SELECT + " WHERE a.id = :id",
+                BASE_SELECT + " WHERE a.assignment_id = :id",
                 new MapSqlParameterSource("id", id),
                 ASSIGNMENT_ROW_MAPPER
         );
@@ -111,7 +123,7 @@ public class AssignmentRepository {
 
     public Optional<AssignmentResponse> findActiveByOperatorId(long operatorId) {
         List<AssignmentResponse> rows = namedJdbc.query(
-                BASE_SELECT + " WHERE a.operator_id = :operatorId AND a.status IN ('assigned', 'arrived') LIMIT 1",
+                BASE_SELECT + " WHERE a.operator_id = :operatorId AND a.resolved_at IS NULL LIMIT 1",
                 new MapSqlParameterSource("operatorId", operatorId),
                 ASSIGNMENT_ROW_MAPPER
         );
@@ -160,39 +172,38 @@ public class AssignmentRepository {
         params.addValue("offset", (page - 1) * limit);
 
         List<AssignmentResponse> items = namedJdbc.query(
-                BASE_SELECT + where + " ORDER BY a.assigned_at DESC, a.id DESC LIMIT :limit OFFSET :offset",
+                BASE_SELECT + where + " ORDER BY a.assigned_at DESC, a.assignment_id DESC LIMIT :limit OFFSET :offset",
                 params,
                 ASSIGNMENT_ROW_MAPPER
         );
         return new PagedResponse<>(items, page, limit, totalCount);
     }
 
-    public int markArrived(long assignmentId, long incidentId) {
-        int updated = namedJdbc.getJdbcTemplate().update(
-                "UPDATE assignments SET status = 'arrived', arrived_at = NOW(3) WHERE id = ? AND status = 'assigned'",
+    /**
+     * Sets arrived_at; the generated status column flips to 'arrived' on its own.
+     * Incident state is derived from its latest assignment, so nothing else to update.
+     */
+    public int markArrived(long assignmentId) {
+        return namedJdbc.getJdbcTemplate().update(
+                "UPDATE assignments SET arrived_at = CURRENT_TIMESTAMP "
+                        + "WHERE assignment_id = ? AND arrived_at IS NULL AND resolved_at IS NULL",
                 assignmentId
         );
-        if (updated > 0) {
-            namedJdbc.getJdbcTemplate().update(
-                    "UPDATE incidents SET status = 'arrived', arrived_at = NOW(3) WHERE id = ?",
-                    incidentId
-            );
-        }
-        return updated;
     }
 
-    public int markResolved(long assignmentId, long incidentId, long operatorId) {
+    /**
+     * Sets resolved_at (requires arrived_at, per chk_assignments_times) and frees the operator.
+     */
+    @Transactional
+    public int markResolved(long assignmentId, long operatorId) {
         int updated = namedJdbc.getJdbcTemplate().update(
-                "UPDATE assignments SET status = 'resolved', resolved_at = NOW(3) WHERE id = ? AND status = 'arrived'",
+                "UPDATE assignments SET resolved_at = CURRENT_TIMESTAMP "
+                        + "WHERE assignment_id = ? AND arrived_at IS NOT NULL AND resolved_at IS NULL",
                 assignmentId
         );
         if (updated > 0) {
             namedJdbc.getJdbcTemplate().update(
-                    "UPDATE incidents SET status = 'resolved', resolved_at = NOW(3) WHERE id = ?",
-                    incidentId
-            );
-            namedJdbc.getJdbcTemplate().update(
-                    "UPDATE operators SET status = 'available', updated_at = NOW(3) WHERE user_id = ?",
+                    "UPDATE operators SET duty_status = 'available' WHERE operator_id = ?",
                     operatorId
             );
         }

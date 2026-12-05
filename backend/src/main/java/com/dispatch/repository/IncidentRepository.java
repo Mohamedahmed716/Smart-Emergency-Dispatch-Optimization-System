@@ -20,46 +20,50 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+/**
+ * The incidents table no longer stores a status or lifecycle timestamps.
+ * Both are derived from the incident's most recent assignment (alias "a"):
+ * no assignment -> 'pending', otherwise the assignment's generated status.
+ */
 @Repository
 public class IncidentRepository {
 
-    private static final String EFFECTIVE_PRIORITY_EXPR = """
-            CASE
-                WHEN i.status = 'pending' THEN ROUND(i.severity * 10.0 + (TIMESTAMPDIFF(SECOND, i.created_at, NOW(3)) / 60.0) * 2.0, 2)
-                ELSE ROUND(i.severity * 10.0 + (TIMESTAMPDIFF(SECOND, i.created_at, COALESCE(i.assigned_at, NOW(3))) / 60.0) * 2.0, 2)
-            END
+    /** Derived incident status: pending / assigned / arrived / resolved. */
+    private static final String STATUS_EXPR = "COALESCE(a.status, 'pending')";
+
+    /** Pending incidents keep aging until now; otherwise aging stops at assignment time. */
+    private static final String EFFECTIVE_PRIORITY_EXPR =
+            "ROUND(i.severity * 10.0 + (TIMESTAMPDIFF(SECOND, i.reported_at, COALESCE(a.assigned_at, NOW(3))) / 60.0) * 2.0, 2)";
+
+    private static final String FROM_CLAUSE = """
+            FROM incidents i
+            LEFT JOIN assignments a
+                   ON a.assignment_id = (
+                       SELECT MAX(a2.assignment_id)
+                       FROM assignments a2
+                       WHERE a2.incident_id = i.incident_id
+                   )
+            LEFT JOIN users op_u ON op_u.user_id = a.operator_id
             """;
 
     private static final String BASE_SELECT = """
-            SELECT i.id,
+            SELECT i.incident_id AS id,
                    i.citizen_id,
-                   i.latitude,
-                   i.longitude,
+                   i.lat AS latitude,
+                   i.lng AS longitude,
                    i.severity,
                    i.description,
-                   i.status,
-                   """ + EFFECTIVE_PRIORITY_EXPR + """
-                   AS effective_priority,
-                   i.created_at,
-                   i.assigned_at,
-                   i.arrived_at,
-                   i.resolved_at,
-                   a.id AS assignment_id,
+                   %s AS status,
+                   %s AS effective_priority,
+                   i.reported_at AS created_at,
+                   a.assignment_id,
                    a.operator_id AS assignment_operator_id,
-                   op_u.name AS assignment_operator_name,
+                   op_u.full_name AS assignment_operator_name,
                    a.status AS assignment_status,
                    a.assigned_at AS assignment_assigned_at,
                    a.arrived_at AS assignment_arrived_at,
                    a.resolved_at AS assignment_resolved_at
-            FROM incidents i
-            LEFT JOIN assignments a
-                   ON a.id = (
-                       SELECT MAX(a2.id)
-                       FROM assignments a2
-                       WHERE a2.incident_id = i.id
-                   )
-            LEFT JOIN users op_u ON op_u.id = a.operator_id
-            """;
+            """.formatted(STATUS_EXPR, EFFECTIVE_PRIORITY_EXPR) + FROM_CLAUSE;
 
     private static final RowMapper<IncidentResponse> INCIDENT_ROW_MAPPER = (rs, rowNum) -> {
         long assignId = rs.getLong("assignment_id");
@@ -86,9 +90,10 @@ public class IncidentRepository {
                 rs.getString("status"),
                 rs.getDouble("effective_priority"),
                 toInstant(rs.getTimestamp("created_at")),
-                toInstant(rs.getTimestamp("assigned_at")),
-                toInstant(rs.getTimestamp("arrived_at")),
-                toInstant(rs.getTimestamp("resolved_at")),
+                // incident-level lifecycle timestamps now come from the latest assignment
+                toInstant(rs.getTimestamp("assignment_assigned_at")),
+                toInstant(rs.getTimestamp("assignment_arrived_at")),
+                toInstant(rs.getTimestamp("assignment_resolved_at")),
                 assignmentSummary
         );
     };
@@ -107,8 +112,8 @@ public class IncidentRepository {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         namedJdbc.getJdbcTemplate().update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO incidents (citizen_id, latitude, longitude, severity, description, status) VALUES (?, ?, ?, ?, ?, 'pending')",
-                    Statement.RETURN_GENERATED_KEYS
+                    "INSERT INTO incidents (citizen_id, lat, lng, severity, description) VALUES (?, ?, ?, ?, ?)",
+                    new String[]{"incident_id"}
             );
             ps.setLong(1, citizenId);
             ps.setBigDecimal(2, lat);
@@ -122,7 +127,7 @@ public class IncidentRepository {
 
     public Optional<IncidentResponse> findById(long id) {
         List<IncidentResponse> rows = namedJdbc.query(
-                BASE_SELECT + " WHERE i.id = :id",
+                BASE_SELECT + " WHERE i.incident_id = :id",
                 new MapSqlParameterSource("id", id),
                 INCIDENT_ROW_MAPPER
         );
@@ -133,12 +138,12 @@ public class IncidentRepository {
         MapSqlParameterSource params = new MapSqlParameterSource("citizenId", citizenId);
         StringBuilder where = new StringBuilder(" WHERE i.citizen_id = :citizenId");
         if (statuses != null && !statuses.isEmpty()) {
-            where.append(" AND i.status IN (:statuses)");
+            where.append(" AND ").append(STATUS_EXPR).append(" IN (:statuses)");
             params.addValue("statuses", statuses);
         }
 
         Long total = namedJdbc.queryForObject(
-                "SELECT COUNT(*) FROM incidents i" + where,
+                "SELECT COUNT(*) " + FROM_CLAUSE + where,
                 params,
                 Long.class
         );
@@ -148,7 +153,7 @@ public class IncidentRepository {
         params.addValue("offset", (page - 1) * limit);
 
         List<IncidentResponse> items = namedJdbc.query(
-                BASE_SELECT + where + " ORDER BY i.created_at DESC, i.id DESC LIMIT :limit OFFSET :offset",
+                BASE_SELECT + where + " ORDER BY i.reported_at DESC, i.incident_id DESC LIMIT :limit OFFSET :offset",
                 params,
                 INCIDENT_ROW_MAPPER
         );
@@ -174,20 +179,20 @@ public class IncidentRepository {
             params.addValue("maxSeverity", maxSeverity);
         }
         if (statuses != null && !statuses.isEmpty()) {
-            where.append(" AND i.status IN (:statuses)");
+            where.append(" AND ").append(STATUS_EXPR).append(" IN (:statuses)");
             params.addValue("statuses", statuses);
         }
 
         Long total = namedJdbc.queryForObject(
-                "SELECT COUNT(*) FROM incidents i" + where,
+                "SELECT COUNT(*) " + FROM_CLAUSE + where,
                 params,
                 Long.class
         );
         long totalCount = total != null ? total : 0L;
 
         String orderBy = "priority".equalsIgnoreCase(sort)
-                ? " ORDER BY effective_priority DESC, i.created_at ASC, i.id ASC"
-                : " ORDER BY i.created_at DESC, i.id DESC";
+                ? " ORDER BY effective_priority DESC, i.reported_at ASC, i.incident_id ASC"
+                : " ORDER BY i.reported_at DESC, i.incident_id DESC";
 
         params.addValue("limit", limit);
         params.addValue("offset", (page - 1) * limit);
@@ -206,7 +211,7 @@ public class IncidentRepository {
         }
         if (role == Role.CITIZEN) {
             Integer exists = namedJdbc.getJdbcTemplate().queryForObject(
-                    "SELECT EXISTS(SELECT 1 FROM incidents WHERE id = ? AND citizen_id = ?)",
+                    "SELECT EXISTS(SELECT 1 FROM incidents WHERE incident_id = ? AND citizen_id = ?)",
                     Integer.class,
                     incidentId,
                     userId
@@ -225,9 +230,11 @@ public class IncidentRepository {
         return false;
     }
 
+    /** An incident is pending when it has never been assigned. */
     public boolean hasPendingIncidents() {
         Integer exists = namedJdbc.getJdbcTemplate().queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM incidents WHERE status = 'pending')",
+                "SELECT EXISTS(SELECT 1 FROM incidents i "
+                        + "WHERE NOT EXISTS (SELECT 1 FROM assignments a WHERE a.incident_id = i.incident_id))",
                 Integer.class
         );
         return exists != null && exists == 1;

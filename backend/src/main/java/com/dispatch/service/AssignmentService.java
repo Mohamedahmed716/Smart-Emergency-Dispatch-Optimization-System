@@ -80,7 +80,7 @@ public class AssignmentService {
         }
 
         transactionTemplate.executeWithoutResult(status -> {
-            int updated = assignmentRepository.markArrived(assignmentId, existing.incidentId());
+            int updated = assignmentRepository.markArrived(assignmentId);
             if (updated == 0) {
                 throw new ConflictException("INVALID_ASSIGNMENT_STATE", "Assignment state changed concurrently");
             }
@@ -111,7 +111,7 @@ public class AssignmentService {
         }
 
         transactionTemplate.executeWithoutResult(status -> {
-            int updated = assignmentRepository.markResolved(assignmentId, existing.incidentId(), operatorId);
+            int updated = assignmentRepository.markResolved(assignmentId, operatorId);
             if (updated == 0) {
                 throw new ConflictException("INVALID_ASSIGNMENT_STATE", "Assignment state changed concurrently");
             }

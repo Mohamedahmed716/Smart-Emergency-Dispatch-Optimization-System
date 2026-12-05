@@ -8,45 +8,50 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public class OperatorRepository {
 
-    private static final String BASE_SELECT = """
-            SELECT o.user_id,
-                   u.name,
-                   u.email,
-                   o.status,
-                   o.latitude,
-                   o.longitude,
-                   o.updated_at,
-                   a.id AS active_assignment_id,
-                   a.incident_id AS active_incident_id
+    /**
+     * duty_status values: 'off_duty', 'available', 'on_mission'.
+     * The unique index on assignments guarantees at most one active (unresolved) assignment per operator,
+     * so the LEFT JOIN never multiplies rows.
+     */
+    private static final String FROM_CLAUSE = """
             FROM operators o
-            JOIN users u ON u.id = o.user_id
+            JOIN users u ON u.user_id = o.operator_id
             LEFT JOIN assignments a
-                   ON a.operator_id = o.user_id
-                  AND a.status IN ('assigned', 'arrived')
+                   ON a.operator_id = o.operator_id
+                  AND a.resolved_at IS NULL
             """;
 
+    private static final String BASE_SELECT = """
+            SELECT o.operator_id,
+                   u.full_name,
+                   u.email,
+                   o.duty_status,
+                   o.current_lat,
+                   o.current_lng,
+                   a.assignment_id AS active_assignment_id,
+                   a.incident_id AS active_incident_id
+            """ + FROM_CLAUSE;
+
     private static final RowMapper<OperatorResponse> OPERATOR_ROW_MAPPER = (rs, rowNum) -> {
-        Timestamp updated = rs.getTimestamp("updated_at");
         long activeAssignId = rs.getLong("active_assignment_id");
         Long activeAssignmentId = rs.wasNull() ? null : activeAssignId;
         long activeIncId = rs.getLong("active_incident_id");
         Long activeIncidentId = rs.wasNull() ? null : activeIncId;
 
         return new OperatorResponse(
-                rs.getLong("user_id"),
-                rs.getString("name"),
+                rs.getLong("operator_id"),
+                rs.getString("full_name"),
                 rs.getString("email"),
-                rs.getString("status"),
-                rs.getBigDecimal("latitude"),
-                rs.getBigDecimal("longitude"),
-                updated != null ? updated.toInstant() : null,
+                rs.getString("duty_status"),
+                rs.getBigDecimal("current_lat"),
+                rs.getBigDecimal("current_lng"),
+                null, // operators.updated_at no longer exists in the schema
                 activeAssignmentId,
                 activeIncidentId
         );
@@ -58,16 +63,19 @@ public class OperatorRepository {
         this.namedJdbc = namedJdbc;
     }
 
-    public void createForUser(long userId) {
+    /** badge_code is NOT NULL in the new schema, so it must be supplied. */
+    public void createForUser(long userId, String badgeCode) {
         namedJdbc.update(
-                "INSERT INTO operators (user_id, status) VALUES (:userId, 'off_duty')",
-                new MapSqlParameterSource("userId", userId)
+                "INSERT INTO operators (operator_id, badge_code, duty_status) VALUES (:userId, :badgeCode, 'off_duty')",
+                new MapSqlParameterSource()
+                        .addValue("userId", userId)
+                        .addValue("badgeCode", badgeCode)
         );
     }
 
     public Optional<OperatorResponse> findByUserId(long userId) {
         List<OperatorResponse> rows = namedJdbc.query(
-                BASE_SELECT + " WHERE o.user_id = :userId",
+                BASE_SELECT + " WHERE o.operator_id = :userId",
                 new MapSqlParameterSource("userId", userId),
                 OPERATOR_ROW_MAPPER
         );
@@ -78,7 +86,7 @@ public class OperatorRepository {
         MapSqlParameterSource params = new MapSqlParameterSource();
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         if (statuses != null && !statuses.isEmpty()) {
-            where.append(" AND o.status IN (:statuses)");
+            where.append(" AND o.duty_status IN (:statuses)");
             params.addValue("statuses", statuses);
         }
 
@@ -93,7 +101,7 @@ public class OperatorRepository {
         params.addValue("offset", (page - 1) * limit);
 
         List<OperatorResponse> items = namedJdbc.query(
-                BASE_SELECT + where + " ORDER BY o.user_id ASC LIMIT :limit OFFSET :offset",
+                BASE_SELECT + where + " ORDER BY o.operator_id ASC LIMIT :limit OFFSET :offset",
                 params,
                 OPERATOR_ROW_MAPPER
         );
@@ -102,7 +110,7 @@ public class OperatorRepository {
 
     public void updateStatus(long userId, String status) {
         namedJdbc.update(
-                "UPDATE operators SET status = :status, updated_at = NOW(3) WHERE user_id = :userId",
+                "UPDATE operators SET duty_status = :status WHERE operator_id = :userId",
                 new MapSqlParameterSource()
                         .addValue("status", status)
                         .addValue("userId", userId)
@@ -111,7 +119,7 @@ public class OperatorRepository {
 
     public void updateLocation(long userId, BigDecimal lat, BigDecimal lng) {
         namedJdbc.update(
-                "UPDATE operators SET latitude = :lat, longitude = :lng, updated_at = NOW(3) WHERE user_id = :userId",
+                "UPDATE operators SET current_lat = :lat, current_lng = :lng WHERE operator_id = :userId",
                 new MapSqlParameterSource()
                         .addValue("lat", lat)
                         .addValue("lng", lng)
@@ -121,7 +129,8 @@ public class OperatorRepository {
 
     public boolean hasAvailableOperatorsWithLocation() {
         Integer exists = namedJdbc.getJdbcTemplate().queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM operators WHERE status = 'available' AND latitude IS NOT NULL AND longitude IS NOT NULL)",
+                "SELECT EXISTS(SELECT 1 FROM operators WHERE duty_status = 'available' "
+                        + "AND current_lat IS NOT NULL AND current_lng IS NOT NULL)",
                 Integer.class
         );
         return exists != null && exists == 1;

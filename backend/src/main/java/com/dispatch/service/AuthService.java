@@ -66,9 +66,9 @@ public class AuthService {
         }
 
         String passwordHash = passwordEncoder.encode(request.password());
-        long userId = userRepository.insert(request.name(), normalizedEmail, passwordHash, role);
+        long userId = userRepository.insert(request.name(), normalizedEmail, null, passwordHash, role);
         if (role == Role.OPERATOR) {
-            operatorRepository.createForUser(userId);
+            operatorRepository.createForUser(userId, generateBadgeCode(userId));
         }
 
         UserRecord created = userRepository.findById(userId)
@@ -92,7 +92,9 @@ public class AuthService {
         String token = jwtService.generateToken(user.id(), user.email(), user.role());
         return new AuthResponse(token, toUserResponse(user));
     }
-
+    private String generateBadgeCode(long userId) {
+        return String.format("OP-%06d", userId);
+    }
     /**
      * Loads the profile of the authenticated user.
      */

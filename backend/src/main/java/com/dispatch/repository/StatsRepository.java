@@ -10,6 +10,10 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * Reads from the v_* reporting views. Those views must be (re)created against the new schema;
+ * the column names they expose are unchanged from what this class expects.
+ */
 @Repository
 public class StatsRepository {
 

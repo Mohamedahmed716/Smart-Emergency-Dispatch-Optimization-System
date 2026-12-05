@@ -1,134 +1,61 @@
 DROP PROCEDURE IF EXISTS sp_assign_next
 -- END_STATEMENT
 
-DROP PROCEDURE IF EXISTS sp_dispatch_next
--- END_STATEMENT
-
-CREATE PROCEDURE sp_dispatch_next(
-    OUT p_assignment_id BIGINT,
-    OUT p_incident_id BIGINT,
-    OUT p_operator_id BIGINT
-)
+CREATE PROCEDURE sp_assign_next(OUT p_incident_id BIGINT, OUT p_operator_id BIGINT)
 BEGIN
-    DECLARE v_inc BIGINT DEFAULT NULL;
-    DECLARE v_op BIGINT DEFAULT NULL;
-    DECLARE v_lat DECIMAL(10, 7) DEFAULT NULL;
-    DECLARE v_lng DECIMAL(10, 7) DEFAULT NULL;
+  DECLARE v_inc BIGINT DEFAULT NULL; -- id of incident
+  DECLARE v_op  BIGINT DEFAULT NULL; -- id of operator
+  DECLARE v_lat DECIMAL(9,6);
+  DECLARE v_lng DECIMAL(9,6);
 
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
+  -- tuning constants (justify these in the design notes)
+  DECLARE c_severity_weight INT DEFAULT 10;   -- points per severity level
+  DECLARE c_aging_rate      INT DEFAULT 10;   -- points per minute waiting
 
-    SET p_assignment_id = NULL;
-    SET p_incident_id = NULL;
-    SET p_operator_id = NULL;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION  -- if any error happend rollback and send the error
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
-    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-    START TRANSACTION;
+  SET p_incident_id = NULL;   -- output
+  SET p_operator_id = NULL;   -- output
 
-    BEGIN
-        DECLARE v_cand_inc BIGINT DEFAULT NULL;
-        DECLARE v_done_inc BOOLEAN DEFAULT FALSE;
-        DECLARE cur_incidents CURSOR FOR
-            SELECT i.id
-            FROM incidents i
-            WHERE i.status = 'pending'
-            ORDER BY (i.severity * 10.0 + (TIMESTAMPDIFF(SECOND, i.created_at, NOW(3)) / 60.0) * 2.0) DESC,
-                     i.created_at ASC,
-                     i.id ASC;
-        DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done_inc = TRUE;
+  SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+  START TRANSACTION;
 
-        OPEN cur_incidents;
-        inc_loop: LOOP
-            FETCH cur_incidents INTO v_cand_inc;
-            IF v_done_inc THEN
-                LEAVE inc_loop;
-            END IF;
+  -- 1) highest effective priority among unassigned incidents, skipping rows other workers hold
+  SELECT i.incident_id, i.lat, i.lng
+    INTO v_inc, v_lat, v_lng
+  FROM incidents i
+  WHERE NOT EXISTS (SELECT 1 FROM assignments a WHERE a.incident_id = i.incident_id) -- if it not assighned yet
+  ORDER BY (i.severity * c_severity_weight
+            + TIMESTAMPDIFF(SECOND, i.reported_at, NOW()) / 60 * c_aging_rate) DESC, -- getdiffreance between time in second
+           i.incident_id
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED;  -- lock the choosed incident and if other one need this highest priority not give to him and make him to skip to the next one
 
-            BEGIN
-                DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_inc = NULL;
-                SELECT id, latitude, longitude
-                  INTO v_inc, v_lat, v_lng
-                FROM incidents
-                WHERE id = v_cand_inc
-                  AND status = 'pending'
-                FOR UPDATE SKIP LOCKED;
-            END;
+  IF v_inc IS NOT NULL THEN
+    -- 2) nearest available operator, skipping operators another worker already locked
+    SELECT operator_id INTO v_op
+    FROM operators
+    WHERE duty_status = 'available'
+      AND current_lat IS NOT NULL
+    ORDER BY ST_Distance_Sphere(POINT(current_lng, current_lat), POINT(v_lng, v_lat))
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED;
 
-            IF v_inc IS NOT NULL THEN
-                LEAVE inc_loop;
-            END IF;
-        END LOOP inc_loop;
-        CLOSE cur_incidents;
-    END;
+    IF v_op IS NOT NULL THEN
+      INSERT INTO assignments (incident_id, operator_id, assigned_at)
+      VALUES (v_inc, v_op, NOW());
 
-    IF v_inc IS NOT NULL THEN
-        BEGIN
-            DECLARE v_cand_op BIGINT DEFAULT NULL;
-            DECLARE v_done_op BOOLEAN DEFAULT FALSE;
-            DECLARE cur_operators CURSOR FOR
-                SELECT o.user_id
-                FROM operators o
-                WHERE o.status = 'available'
-                  AND o.latitude IS NOT NULL
-                  AND o.longitude IS NOT NULL
-                ORDER BY ST_Distance_Sphere(POINT(o.longitude, o.latitude), POINT(v_lng, v_lat)) ASC,
-                         o.user_id ASC;
-            DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done_op = TRUE;
+      UPDATE operators SET duty_status = 'on_mission' WHERE operator_id = v_op;
 
-            OPEN cur_operators;
-            op_loop: LOOP
-                FETCH cur_operators INTO v_cand_op;
-                IF v_done_op THEN
-                    LEAVE op_loop;
-                END IF;
-
-                BEGIN
-                    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_op = NULL;
-                    SELECT user_id
-                      INTO v_op
-                    FROM operators
-                    WHERE user_id = v_cand_op
-                      AND status = 'available'
-                      AND latitude IS NOT NULL
-                      AND longitude IS NOT NULL
-                    FOR UPDATE SKIP LOCKED;
-                END;
-
-                IF v_op IS NOT NULL THEN
-                    LEAVE op_loop;
-                END IF;
-            END LOOP op_loop;
-            CLOSE cur_operators;
-        END;
-
-        IF v_op IS NOT NULL THEN
-            INSERT INTO assignments (incident_id, operator_id, status, assigned_at)
-            VALUES (v_inc, v_op, 'assigned', NOW(3));
-
-            SET p_assignment_id = LAST_INSERT_ID();
-
-            UPDATE incidents
-            SET status = 'assigned',
-                assigned_at = NOW(3)
-            WHERE id = v_inc;
-
-            UPDATE operators
-            SET status = 'busy',
-                updated_at = NOW(3)
-            WHERE user_id = v_op;
-
-            SET p_incident_id = v_inc;
-            SET p_operator_id = v_op;
-
-            COMMIT;
-        ELSE
-            ROLLBACK;
-        END IF;
-    ELSE
-        COMMIT;
+      SET p_incident_id = v_inc;
+      SET p_operator_id = v_op;
     END IF;
+  END IF;
+
+  COMMIT;
 END
 -- END_STATEMENT

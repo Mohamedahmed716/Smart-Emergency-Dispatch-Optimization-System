@@ -1,4 +1,4 @@
-CREATE TABLE users (
+CREATE TABLE  IF NOT EXISTS users (
     user_id       BIGINT PRIMARY KEY AUTO_INCREMENT,
     full_name     VARCHAR(150) NOT NULL,
     email         VARCHAR(255) UNIQUE,
@@ -8,7 +8,7 @@ CREATE TABLE users (
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE incidents (
+CREATE TABLE   IF NOT EXISTS incidents  (
     incident_id BIGINT NOT NULL AUTO_INCREMENT,
     citizen_id  BIGINT NOT NULL,
     description TEXT NOT NULL,
@@ -26,7 +26,7 @@ CREATE TABLE incidents (
     INDEX idx_incidents_severity (severity, reported_at)
 );
 
-CREATE TABLE operators (
+CREATE TABLE  IF NOT EXISTS operators (
     operator_id BIGINT PRIMARY KEY,
     badge_code  VARCHAR(50) NOT NULL,
     duty_status ENUM('off_duty', 'available', 'on_mission') NOT NULL DEFAULT 'off_duty',
@@ -39,7 +39,7 @@ CREATE TABLE operators (
     INDEX idx_operators_duty_status (duty_status, operator_id)
 );
 
-CREATE TABLE assignments (
+CREATE TABLE  IF NOT EXISTS assignments (
     assignment_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     incident_id   BIGINT NOT NULL,
     operator_id   BIGINT NOT NULL,
