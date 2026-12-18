@@ -4,11 +4,11 @@ targets:
       source_gen|combining_builder:
         options:
           build_extensions:
-            "^lib/{{}}.dart": "lib/{{path}}/generated/{{file}}.g.dart"
+            "^lib/{{path}}/{{file}}.dart": "lib/{{path}}/generated/{{file}}.g.dart"
       freezed:
         options:
           build_extensions:
-            "^lib/{{}}.dart": "lib/{{path}}/generated/{{file}}.freezed.dart"
+            "^lib/{{path}}/{{file}}.dart": "lib/{{path}}/generated/{{file}}.freezed.dart"
       json_serializable:
         options:
           checked: true

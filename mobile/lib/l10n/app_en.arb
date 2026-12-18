@@ -1,19 +1,70 @@
 {
   "noConnectionFailure": "No internet connection available.",
+  "@noConnectionFailure": {
+    "description": "Shown when a request fails because the device has no internet connection."
+  },
   "timeoutFailure": "The request timed out. Please try again.",
+  "@timeoutFailure": {
+    "description": "Shown when a request exceeds its time limit; asks the user to try again."
+  },
   "requestCancelledFailure": "The request was cancelled.",
+  "@requestCancelledFailure": {
+    "description": "Shown when a request is cancelled before it completes."
+  },
   "connectionSecurityFailure": "Unable to establish a secure connection.",
+  "@connectionSecurityFailure": {
+    "description": "Shown when a secure connection cannot be established with the server."
+  },
   "unauthorizedFailure": "Your session has expired. Please sign in again.",
+  "@unauthorizedFailure": {
+    "description": "Shown when the access token is rejected or expired; prompts the user to sign in again."
+  },
   "invalidCredentialsFailure": "Invalid email or password.",
+  "@invalidCredentialsFailure": {
+    "description": "Shown when the email or password is rejected during sign-in."
+  },
   "conflictFailure": "This action is not possible right now. Refresh and try again.",
+  "@conflictFailure": {
+    "description": "Shown when the server returns 409 because the action conflicts with the current state; tells the user to refresh and retry."
+  },
   "forbiddenFailure": "You do not have permission to perform this action.",
+  "@forbiddenFailure": {
+    "description": "Shown when the signed-in user lacks permission for the requested action."
+  },
   "notFoundFailure": "We could not find what you were looking for.",
+  "@notFoundFailure": {
+    "description": "Shown when the requested resource does not exist or is not visible to the user."
+  },
   "validationFailure": "Please check your input and try again.",
+  "@validationFailure": {
+    "description": "Shown when the server rejects input; asks the user to check their input."
+  },
   "rateLimitFailure": "Too many requests. Please wait a moment and try again.",
+  "@rateLimitFailure": {
+    "description": "Shown after too many requests; asks the user to wait before retrying."
+  },
   "serverFailure": "Something went wrong on our side. Please try again later.",
+  "@serverFailure": {
+    "description": "Shown when the server returns an unexpected error."
+  },
   "serializationFailure": "Unable to process the response from the server.",
+  "@serializationFailure": {
+    "description": "Shown when the app cannot read the server response."
+  },
   "unexpectedFailure": "Something went wrong. Please try again.",
+  "@unexpectedFailure": {
+    "description": "Generic fallback shown for unclassified errors."
+  },
   "locationServiceDisabledFailure": "Turn on location services and try again.",
+  "@locationServiceDisabledFailure": {
+    "description": "Shown when device location services are off; asks the user to enable them."
+  },
   "locationPermissionDeniedFailure": "Allow location access to continue.",
-  "inaccurateLocationFailure": "Your location is not accurate enough yet. Please try again."
+  "@locationPermissionDeniedFailure": {
+    "description": "Shown when the user has not granted location permission; asks them to allow access."
+  },
+  "inaccurateLocationFailure": "Your location is not accurate enough yet. Please try again.",
+  "@inaccurateLocationFailure": {
+    "description": "Shown when the device's current location is too imprecise to use; asks the user to try again."
+  }
 }
