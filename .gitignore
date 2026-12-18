@@ -1,3 +1,7 @@
-.idea
-backend/target
 .env
+.idea
+.vscode/
+.agents/
+.claude/
+.codex/
+.opencode/
