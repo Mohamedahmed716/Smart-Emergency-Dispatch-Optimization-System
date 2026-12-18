@@ -12,9 +12,7 @@ targets:
       json_serializable:
         options:
           checked: true
-          disallow_unrecognized_keys: true
           explicit_to_json: true
-          field_rename: snake
           include_if_null: false
       go_router_builder:
         options:

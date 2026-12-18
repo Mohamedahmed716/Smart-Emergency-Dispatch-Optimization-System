@@ -1,6 +1,8 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  language:
+    strict-inference: true
   exclude:
     - build/**
     - android/**
@@ -16,6 +18,8 @@ analyzer:
 linter:
   rules:
     prefer_single_quotes: true
+    unawaited_futures: true
+    discarded_futures: true
 
 plugins:
   riverpod_lint: 3.2.0

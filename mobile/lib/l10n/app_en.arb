@@ -1,1 +1,19 @@
-{}
+{
+  "noConnectionFailure": "No internet connection available.",
+  "timeoutFailure": "The request timed out. Please try again.",
+  "requestCancelledFailure": "The request was cancelled.",
+  "connectionSecurityFailure": "Unable to establish a secure connection.",
+  "unauthorizedFailure": "Your session has expired. Please sign in again.",
+  "invalidCredentialsFailure": "Invalid email or password.",
+  "conflictFailure": "This action is not possible right now. Refresh and try again.",
+  "forbiddenFailure": "You do not have permission to perform this action.",
+  "notFoundFailure": "We could not find what you were looking for.",
+  "validationFailure": "Please check your input and try again.",
+  "rateLimitFailure": "Too many requests. Please wait a moment and try again.",
+  "serverFailure": "Something went wrong on our side. Please try again later.",
+  "serializationFailure": "Unable to process the response from the server.",
+  "unexpectedFailure": "Something went wrong. Please try again.",
+  "locationServiceDisabledFailure": "Turn on location services and try again.",
+  "locationPermissionDeniedFailure": "Allow location access to continue.",
+  "inaccurateLocationFailure": "Your location is not accurate enough yet. Please try again."
+}
