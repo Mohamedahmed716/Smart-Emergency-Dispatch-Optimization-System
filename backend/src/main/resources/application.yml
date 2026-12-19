@@ -6,8 +6,12 @@ spring:
     name: smart-dispatch-api
   config:
     import: "optional:file:.env[.properties]"
+  task:
+    scheduling:
+      pool:
+        size: 4
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/dispatch_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/dispatch_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true&rewriteBatchedStatements=true}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -34,3 +38,6 @@ app:
   dispatch:
     scheduler-enabled: ${DISPATCH_SCHEDULER_ENABLED:true}
     scheduler-delay-ms: ${DISPATCH_SCHEDULER_DELAY_MS:2000}
+  realtime:
+    admin-batch-flush-ms: ${REALTIME_ADMIN_BATCH_FLUSH_MS:250}
+    location-db-flush-ms: ${REALTIME_LOCATION_DB_FLUSH_MS:500}

@@ -4,6 +4,7 @@ import com.dispatch.dto.AuthResponse;
 import com.dispatch.dto.CreateIncidentRequest;
 import com.dispatch.dto.IncidentResponse;
 import com.dispatch.dto.UpdateLocationRequest;
+import com.dispatch.websocket.OperatorLocationBuffer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,10 +36,14 @@ class WebSocketIntegrationTest extends AbstractMySqlIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private OperatorLocationBuffer operatorLocationBuffer;
+
     private WebSocketStompClient stompClient;
 
     @BeforeEach
     void setup() {
+        operatorLocationBuffer.clear();
         resetNonAdminData();
         stompClient = new WebSocketStompClient(new StandardWebSocketClient());
         MappingJackson2MessageConverter converter = new MappingJackson2MessageConverter();
@@ -100,25 +105,35 @@ class WebSocketIntegrationTest extends AbstractMySqlIntegrationTest {
         assertThat(citAssigned.get("event").asText()).isEqualTo("incident:status_updated");
         assertThat(citAssigned.get("data").get("status").asText()).isEqualTo("assigned");
 
+        operatorSession.send("/app/operator.location", new UpdateLocationRequest(new BigDecimal("31.2002"), new BigDecimal("29.9188")));
         operatorSession.send("/app/operator.location", new UpdateLocationRequest(new BigDecimal("31.2003"), new BigDecimal("29.9189")));
 
-        boolean sawLocationUpdate = false;
-        boolean sawIncidentCreated = false;
-        boolean sawAssignmentUpdated = false;
+        boolean sawIncident = false;
+        boolean sawOperator = false;
+        boolean sawLatestLocation = false;
         long deadline = System.currentTimeMillis() + 5000;
-        while (System.currentTimeMillis() < deadline && (!sawLocationUpdate || !sawIncidentCreated || !sawAssignmentUpdated)) {
+        while (System.currentTimeMillis() < deadline && (!sawIncident || !sawOperator || !sawLatestLocation)) {
             JsonNode ev = adminEvents.poll(500, TimeUnit.MILLISECONDS);
-            if (ev == null) {
+            if (ev == null || !"map:batch".equals(ev.get("event").asText())) {
                 continue;
             }
-            String type = ev.get("event").asText();
-            if ("operator:location_updated".equals(type)) sawLocationUpdate = true;
-            if ("incident:created".equals(type)) sawIncidentCreated = true;
-            if ("assignment:updated".equals(type)) sawAssignmentUpdated = true;
+            JsonNode data = ev.get("data");
+            if (data.get("incidents").size() > 0) {
+                sawIncident = true;
+            }
+            if (data.get("operators").size() > 0) {
+                sawOperator = true;
+            }
+            for (JsonNode loc : data.get("locations")) {
+                if (loc.get("userId").asLong() == operator.user().id()
+                        && new BigDecimal("31.2003").compareTo(loc.get("lat").decimalValue()) == 0) {
+                    sawLatestLocation = true;
+                }
+            }
         }
-        assertThat(sawIncidentCreated).isTrue();
-        assertThat(sawAssignmentUpdated).isTrue();
-        assertThat(sawLocationUpdate).isTrue();
+        assertThat(sawIncident).isTrue();
+        assertThat(sawOperator).isTrue();
+        assertThat(sawLatestLocation).isTrue();
 
         exchangeJson("/api/assignments/" + assignmentId + "/arrive", HttpMethod.PATCH, operator.token(), null, String.class);
         JsonNode citArrived = citizenEvents.poll(5, TimeUnit.SECONDS);

@@ -39,7 +39,8 @@ On startup, `DatabaseInitializer` creates the tables, views, triggers, and store
 - **Citizen:** `citizen1@dispatch.local` / `Pass123!`
 - **Operators:** `operator1@dispatch.local` / `Pass123!`, `operator2@dispatch.local` / `Pass123!`
 
-### Swagger / OpenAPI Docs & Health
+### Admin Live Web Map, Swagger & Health
+- Admin Web Map & Statistics Panel: `http://localhost:8080/admin`
 - Swagger UI: `http://localhost:8080/api/docs`
 - OpenAPI JSON: `http://localhost:8080/api/docs/openapi`
 - Health check: `GET http://localhost:8080/api/health`
@@ -48,13 +49,15 @@ On startup, `DatabaseInitializer` creates the tables, views, triggers, and store
 
 ## WebSocket (STOMP) Reference
 
+Full message schemas and payload examples are documented in [`WEBSOCKET.md`](WEBSOCKET.md).
+
 - **Connect Endpoint:** `ws://localhost:8080/ws` (or SockJS at `http://localhost:8080/ws-sockjs`)
 - **Auth:** Pass `Authorization: Bearer <jwt>` in the STOMP `CONNECT` headers (or `?token=<jwt>` on handshake).
 - **Subscriptions & Events:**
-  - Operator (`/topic/operator.{operatorId}`): `assignment:created`
-  - Citizen (`/topic/citizen.{citizenId}` or `/topic/incident.{incidentId}`): `incident:status_updated`
-  - Admin (`/topic/admin.map`): `incident:created`, `incident:updated`, `operator:location_updated`, `operator:status_updated`, `assignment:updated`
-- **Optional Operator Location Stream:** Send `{ "lat": 31.2001, "lng": 29.9187 }` to `/app/operator.location`.
+  - Operator (`/topic/operator.{operatorId}`): `assignment:created` (immediate)
+  - Citizen (`/topic/citizen.{citizenId}` or `/topic/incident.{incidentId}`): `incident:status_updated` (immediate)
+  - Admin (`/topic/admin.map`): `map:batch` (coalesced every 250 ms with `incidents`, `operators`, `locations`), `map:reset`
+- **Operator Location Stream:** Send `{ "lat": 31.2001, "lng": 29.9187 }` to `/app/operator.location` (or `PATCH /api/operators/me/location`).
 
 ---
 

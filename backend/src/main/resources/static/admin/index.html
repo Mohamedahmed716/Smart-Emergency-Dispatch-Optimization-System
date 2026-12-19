@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapid Response Dispatch — Admin Live Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="/admin/styles.css">
+</head>
+<body>
+    <div id="login-overlay" class="overlay">
+        <form id="login-form" class="login-card">
+            <h1>Dispatch Admin</h1>
+            <p class="subtitle">Live Incident Map &amp; Operations Monitor</p>
+            <label for="email-input">Email</label>
+            <input id="email-input" type="email" required placeholder="admin@dispatch.local" autocomplete="username">
+            <label for="password-input">Password</label>
+            <input id="password-input" type="password" required placeholder="Enter admin password" autocomplete="current-password">
+            <div id="login-error" class="error-box hidden"></div>
+            <button type="submit" id="login-btn">Sign In</button>
+        </form>
+    </div>
+
+    <div id="app" class="app-shell hidden">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-dot"></span>
+                <span class="brand-title">Rapid Response Dispatch</span>
+                <span id="ws-status" class="pill pill-offline">Offline</span>
+            </div>
+            <div class="live-summary">
+                <span>Active Incidents: <strong id="hdr-active-incidents">0</strong></span>
+                <span>On-Duty Units: <strong id="hdr-onduty-units">0</strong></span>
+                <span>Total Units: <strong id="hdr-total-units">0</strong></span>
+            </div>
+            <div class="controls">
+                <label class="toggle">
+                    <input type="checkbox" id="toggle-resolved" checked>
+                    <span>Resolved</span>
+                </label>
+                <label class="toggle">
+                    <input type="checkbox" id="toggle-offduty" checked>
+                    <span>Off-Duty</span>
+                </label>
+                <select id="severity-filter" aria-label="Minimum severity">
+                    <option value="1">All Severities</option>
+                    <option value="3">Severity 3+</option>
+                    <option value="4">Severity 4+</option>
+                    <option value="5">Severity 5 Only</option>
+                </select>
+                <button type="button" id="fit-btn" class="btn-secondary">Fit Bounds</button>
+                <button type="button" id="reload-btn" class="btn-secondary">Reload</button>
+                <button type="button" id="logout-btn" class="btn-danger">Sign Out</button>
+            </div>
+        </header>
+
+        <main class="workspace">
+            <section class="map-section">
+                <div id="map"></div>
+                <div class="legend">
+                    <div class="legend-title">Incidents</div>
+                    <div class="legend-row"><span class="swatch" style="background:#dc2626"></span>Pending (Sev 5)</div>
+                    <div class="legend-row"><span class="swatch" style="background:#f59e0b"></span>Pending (Sev 1–4)</div>
+                    <div class="legend-row"><span class="swatch" style="background:#2563eb"></span>Assigned</div>
+                    <div class="legend-row"><span class="swatch" style="background:#9333ea"></span>Arrived</div>
+                    <div class="legend-row"><span class="swatch" style="background:#64748b"></span>Resolved</div>
+                    <div class="legend-title legend-spacer">Units</div>
+                    <div class="legend-row"><span class="swatch swatch-unit" style="background:#10b981"></span>Available</div>
+                    <div class="legend-row"><span class="swatch swatch-unit" style="background:#06b6d4"></span>On Mission</div>
+                    <div class="legend-row"><span class="swatch swatch-unit" style="background:#475569"></span>Off Duty</div>
+                </div>
+            </section>
+
+            <aside class="stats-panel">
+                <div class="panel-header">
+                    <h2>System Statistics</h2>
+                    <div class="panel-actions">
+                        <select id="stats-hours" aria-label="Time window">
+                            <option value="1">Last 1h</option>
+                            <option value="6">Last 6h</option>
+                            <option value="24" selected>Last 24h</option>
+                        </select>
+                        <button type="button" id="refresh-stats-btn" class="btn-secondary btn-sm">Refresh</button>
+                    </div>
+                </div>
+                <div id="stats-updated" class="muted">Waiting for data...</div>
+
+                <div class="card">
+                    <h3>Response Time</h3>
+                    <div class="metric-grid-3">
+                        <div class="metric">
+                            <span class="metric-label">Average</span>
+                            <strong id="stat-rt-avg" class="metric-value">--</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Min</span>
+                            <strong id="stat-rt-min" class="metric-value">--</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Max</span>
+                            <strong id="stat-rt-max" class="metric-value">--</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-row">
+                        <h3>Unit Utilization</h3>
+                        <strong id="stat-util-pct" class="accent-value">0%</strong>
+                    </div>
+                    <div class="progress-track">
+                        <div id="stat-util-bar" class="progress-fill" style="width:0%"></div>
+                    </div>
+                    <div class="metric-grid-4">
+                        <div class="metric">
+                            <span class="metric-label">On Duty</span>
+                            <strong id="stat-u-onduty" class="metric-value">0</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Mission</span>
+                            <strong id="stat-u-busy" class="metric-value c-cyan">0</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Free</span>
+                            <strong id="stat-u-avail" class="metric-value c-green">0</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Off</span>
+                            <strong id="stat-u-off" class="metric-value c-muted">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-row">
+                        <h3>Incidents</h3>
+                        <span id="stat-inc-total" class="muted">0 total</span>
+                    </div>
+                    <div class="metric-grid-4">
+                        <div class="metric">
+                            <span class="metric-label">Pending</span>
+                            <strong id="stat-i-pending" class="metric-value c-red">0</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Assigned</span>
+                            <strong id="stat-i-assigned" class="metric-value c-blue">0</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Arrived</span>
+                            <strong id="stat-i-arrived" class="metric-value c-purple">0</strong>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Resolved</span>
+                            <strong id="stat-i-resolved" class="metric-value c-muted">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card chart-card">
+                    <h3>Incidents Per Hour</h3>
+                    <div id="hourly-chart" class="bar-chart">
+                        <div class="empty-chart">No incidents in selected window</div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="/admin/app.js"></script>
+</body>
+</html>

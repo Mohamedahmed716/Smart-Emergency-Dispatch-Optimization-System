@@ -48,18 +48,12 @@ public class DispatchService {
         this.schedulerEnabled = schedulerEnabled;
     }
 
-    /**
-     * Executes one atomic dispatch transaction for the manual trigger endpoint.
-     */
     public DispatchTriggerResponse triggerDispatch() {
         return dispatchOne()
                 .map(assignment -> new DispatchTriggerResponse(true, assignment))
                 .orElseGet(() -> new DispatchTriggerResponse(false, null));
     }
 
-    /**
-     * Calls sp_dispatch_next outside any Spring transaction and broadcasts real-time events if an assignment is created.
-     */
     public Optional<AssignmentResponse> dispatchOne() {
         Optional<DispatchResult> resultOpt = assignmentRepository.callDispatchNext();
         if (resultOpt.isEmpty()) {
@@ -77,10 +71,6 @@ public class DispatchService {
         return assignmentOpt;
     }
 
-    /**
-     * Periodically drains pending incidents when available operators with GPS coordinates exist,
-     * ensuring priority aging continues to dispatch waiting incidents under load.
-     */
     @Scheduled(fixedDelayString = "${app.dispatch.scheduler-delay-ms:2000}")
     public void scheduledDispatch() {
         if (!schedulerEnabled) {
@@ -100,13 +90,11 @@ public class DispatchService {
         }
     }
 
-    /**
-     * Resets the dispatch data by clearing assignments and incidents without using Docker.
-     */
     @Transactional
     public void resetDispatchData() {
         jdbcTemplate.update("DELETE FROM assignments");
         jdbcTemplate.update("DELETE FROM incidents");
         jdbcTemplate.update("UPDATE operators SET duty_status = 'off_duty'");
+        realtimeEventPublisher.publishMapReset();
     }
 }
