@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/app/theme.dart';
+import 'package:smart_dispatch_mobile/core/domain/severity.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_severity.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
 
 double _luminance(Color color) {
   final channels =
@@ -63,40 +66,44 @@ void main() {
         expect(theme.textTheme.bodyLarge?.fontSize, 16);
         expect(theme.textTheme.labelSmall?.fontSize, 11);
       }
+      expect(AppTypography.textTheme.bodyMedium?.fontSize, 14);
+    });
+
+    test('exposes severity colors as a theme extension', () {
+      final light = AppTheme.light();
+      final dark = AppTheme.dark();
+
+      final lightStyles = light.extension<AppSeverityStyles>();
+      final darkStyles = dark.extension<AppSeverityStyles>();
+
+      expect(lightStyles, isNotNull);
+      expect(darkStyles, isNotNull);
+      expect(lightStyles!.styleFor(Severity(5)).icon, Icons.emergency);
+      expect(
+        lightStyles.styleFor(Severity(5)).color,
+        isNot(darkStyles!.styleFor(Severity(5)).color),
+      );
     });
   });
 
-  group('AppSeverityStyle', () {
+  group('AppSeverityStyles', () {
     for (final brightness in Brightness.values) {
-      test(
-        'gives each level a distinct colour and icon in ${brightness.name}',
-        () {
-          final tones = [
-            for (var severity = 1; severity <= 5; severity++)
-              AppSeverityStyle.of(severity, brightness),
-          ];
+      test('holds a distinct style for every level in ${brightness.name}', () {
+        final styles = AppSeverityStyles.forBrightness(brightness);
+        final values = [
+          for (var severity = 1; severity <= 5; severity++)
+            styles.styleFor(Severity(severity)),
+        ];
 
-          expect(tones.map((tone) => tone.color).toSet(), hasLength(5));
-          expect(tones.map((tone) => tone.icon).toSet(), hasLength(5));
-          for (final tone in tones) {
-            expect(
-              _contrast(tone.color, tone.onColor),
-              greaterThanOrEqualTo(4.5),
-            );
-          }
-        },
-      );
+        expect(values.map((style) => style.color).toSet(), hasLength(5));
+        expect(values.map((style) => style.icon).toSet(), hasLength(5));
+        for (final style in values) {
+          expect(
+            _contrast(style.color, style.onColor),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      });
     }
-
-    test('rejects severities outside 1-5', () {
-      expect(
-        () => AppSeverityStyle.of(0, Brightness.light),
-        throwsArgumentError,
-      );
-      expect(
-        () => AppSeverityStyle.of(6, Brightness.dark),
-        throwsArgumentError,
-      );
-    });
   });
 }

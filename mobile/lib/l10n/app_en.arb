@@ -1,4 +1,60 @@
 {
+  "appTitle": "Smart Dispatch",
+  "@appTitle": {
+    "description": "Application name shown in the system task switcher and app bar."
+  },
+  "loading": "Loading...",
+  "@loading": {
+    "description": "Generic label shown while content is loading."
+  },
+  "restoringSession": "Restoring your session...",
+  "@restoringSession": {
+    "description": "Shown on the splash screen while the stored session is verified with the server."
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Label of a button that repeats a failed request."
+  },
+  "errorTitle": "Something went wrong",
+  "@errorTitle": {
+    "description": "Heading shown above a localized failure message."
+  },
+  "signInTitle": "Sign in",
+  "@signInTitle": {
+    "description": "Title of the sign-in screen used while authentication is not implemented yet."
+  },
+  "signInComingSoon": "Sign-in will be available in the next build.",
+  "@signInComingSoon": {
+    "description": "Explains that the sign-in form is not part of this phase."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Label and tooltip of the action that ends the current session."
+  },
+  "citizenHomeTitle": "Citizen home",
+  "@citizenHomeTitle": {
+    "description": "Title of the citizen home screen."
+  },
+  "citizenHomeEmpty": "No incidents to show yet.",
+  "@citizenHomeEmpty": {
+    "description": "Empty state of the citizen home screen."
+  },
+  "operatorHomeTitle": "Operator home",
+  "@operatorHomeTitle": {
+    "description": "Title of the operator home screen."
+  },
+  "operatorHomeEmpty": "No assignments right now.",
+  "@operatorHomeEmpty": {
+    "description": "Empty state of the operator home screen."
+  },
+  "unsupportedRoleTitle": "Account not supported",
+  "@unsupportedRoleTitle": {
+    "description": "Title shown when the signed-in role has no mobile screens."
+  },
+  "unsupportedRoleMessage": "This account belongs to the admin web app. Sign in with a citizen or operator account.",
+  "@unsupportedRoleMessage": {
+    "description": "Explains that admin accounts cannot use the mobile app."
+  },
   "noConnectionFailure": "No internet connection available.",
   "@noConnectionFailure": {
     "description": "Shown when a request fails because the device has no internet connection."

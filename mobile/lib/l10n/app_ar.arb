@@ -1,0 +1,126 @@
+{
+  "appTitle": "التوجيه الذكي",
+  "@appTitle": {
+    "description": "Application name shown in the system task switcher and app bar."
+  },
+  "loading": "جارٍ التحميل...",
+  "@loading": {
+    "description": "Generic label shown while content is loading."
+  },
+  "restoringSession": "جارٍ استعادة الجلسة...",
+  "@restoringSession": {
+    "description": "Shown on the splash screen while the stored session is verified with the server."
+  },
+  "retry": "إعادة المحاولة",
+  "@retry": {
+    "description": "Label of a button that repeats a failed request."
+  },
+  "errorTitle": "حدث خطأ ما",
+  "@errorTitle": {
+    "description": "Heading shown above a localized failure message."
+  },
+  "signInTitle": "تسجيل الدخول",
+  "@signInTitle": {
+    "description": "Title of the sign-in screen used while authentication is not implemented yet."
+  },
+  "signInComingSoon": "ستتوفر إمكانية تسجيل الدخول في الإصدار القادم.",
+  "@signInComingSoon": {
+    "description": "Explains that the sign-in form is not part of this phase."
+  },
+  "signOut": "تسجيل الخروج",
+  "@signOut": {
+    "description": "Label and tooltip of the action that ends the current session."
+  },
+  "citizenHomeTitle": "الرئيسية - المواطن",
+  "@citizenHomeTitle": {
+    "description": "Title of the citizen home screen."
+  },
+  "citizenHomeEmpty": "لا توجد بلاغات لعرضها بعد.",
+  "@citizenHomeEmpty": {
+    "description": "Empty state of the citizen home screen."
+  },
+  "operatorHomeTitle": "الرئيسية - المشغّل",
+  "@operatorHomeTitle": {
+    "description": "Title of the operator home screen."
+  },
+  "operatorHomeEmpty": "لا توجد مهمات حاليًا.",
+  "@operatorHomeEmpty": {
+    "description": "Empty state of the operator home screen."
+  },
+  "unsupportedRoleTitle": "الحساب غير مدعوم",
+  "@unsupportedRoleTitle": {
+    "description": "Title shown when the signed-in role has no mobile screens."
+  },
+  "unsupportedRoleMessage": "هذا الحساب مخصص لتطبيق الإدارة على الويب. سجّل الدخول بحساب مواطن أو مشغّل.",
+  "@unsupportedRoleMessage": {
+    "description": "Explains that admin accounts cannot use the mobile app."
+  },
+  "noConnectionFailure": "لا يوجد اتصال بالإنترنت.",
+  "@noConnectionFailure": {
+    "description": "Shown when a request fails because the device has no internet connection."
+  },
+  "timeoutFailure": "انتهت مهلة الطلب. يُرجى المحاولة مرة أخرى.",
+  "@timeoutFailure": {
+    "description": "Shown when a request exceeds its time limit; asks the user to try again."
+  },
+  "requestCancelledFailure": "تم إلغاء الطلب.",
+  "@requestCancelledFailure": {
+    "description": "Shown when a request is cancelled before it completes."
+  },
+  "connectionSecurityFailure": "تعذّر إنشاء اتصال آمن بالخادم.",
+  "@connectionSecurityFailure": {
+    "description": "Shown when a secure connection cannot be established with the server."
+  },
+  "unauthorizedFailure": "انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى.",
+  "@unauthorizedFailure": {
+    "description": "Shown when the access token is rejected or expired; prompts the user to sign in again."
+  },
+  "invalidCredentialsFailure": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "@invalidCredentialsFailure": {
+    "description": "Shown when the email or password is rejected during sign-in."
+  },
+  "conflictFailure": "لا يمكن تنفيذ هذا الإجراء حاليًا. حدّث الصفحة وحاول مرة أخرى.",
+  "@conflictFailure": {
+    "description": "Shown when the server returns 409 because the action conflicts with the current state; tells the user to refresh and retry."
+  },
+  "forbiddenFailure": "لا تملك صلاحية تنفيذ هذا الإجراء.",
+  "@forbiddenFailure": {
+    "description": "Shown when the signed-in user lacks permission for the requested action."
+  },
+  "notFoundFailure": "لم نتمكّن من العثور على ما طلبته.",
+  "@notFoundFailure": {
+    "description": "Shown when the requested resource does not exist or is not visible to the user."
+  },
+  "validationFailure": "يُرجى التحقق من إدخالك والمحاولة مرة أخرى.",
+  "@validationFailure": {
+    "description": "Shown when the server rejects input; asks the user to check their input."
+  },
+  "rateLimitFailure": "عدد الطلبات كبير جدًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى.",
+  "@rateLimitFailure": {
+    "description": "Shown after too many requests; asks the user to wait before retrying."
+  },
+  "serverFailure": "حدث خطأ في الخادم. يُرجى المحاولة لاحقًا.",
+  "@serverFailure": {
+    "description": "Shown when the server returns an unexpected error."
+  },
+  "serializationFailure": "تعذّر قراءة الاستجابة من الخادم.",
+  "@serializationFailure": {
+    "description": "Shown when the app cannot read the server response."
+  },
+  "unexpectedFailure": "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
+  "@unexpectedFailure": {
+    "description": "Generic fallback shown for unclassified errors."
+  },
+  "locationServiceDisabledFailure": "فعّل خدمات الموقع ثم حاول مرة أخرى.",
+  "@locationServiceDisabledFailure": {
+    "description": "Shown when device location services are off; asks the user to enable them."
+  },
+  "locationPermissionDeniedFailure": "اسمح بالوصول إلى الموقع للمتابعة.",
+  "@locationPermissionDeniedFailure": {
+    "description": "Shown when the user has not granted location permission; asks them to allow access."
+  },
+  "inaccurateLocationFailure": "موقعك الحالي ليس دقيقًا بما يكفي. يُرجى المحاولة مرة أخرى.",
+  "@inaccurateLocationFailure": {
+    "description": "Shown when the device's current location is too imprecise to use; asks the user to try again."
+  }
+}

@@ -25,6 +25,7 @@ dependencies:
   riverpod_annotation: ^4.0.8
   shared_preferences: ^2.5.6
   skeletonizer: ^3.0.0
+  stomp_dart_client: ^3.0.1
 
 dev_dependencies:
   flutter_test:
@@ -34,6 +35,7 @@ dev_dependencies:
   freezed: ^4.0.3
   json_serializable: ^6.15.2
   riverpod_generator: ^4.0.10
+  mocktail: ^1.0.5
 
 flutter:
   uses-material-design: true
