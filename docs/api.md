@@ -28,7 +28,7 @@ Admin endpoints exist too; check the backend before using them.
 
 ## Live updates
 
-STOMP over WebSocket at `/ws`. Needs a STOMP package such as `stomp_dart_client` (not added yet).
+STOMP over WebSocket at `/ws` (the mobile app uses `stomp_dart_client`).
 
 - Send `Authorization: Bearer <token>` in the `CONNECT` headers. Avoid `?token=`, since URLs get logged.
 - Events are `{event, timestamp, data}`.

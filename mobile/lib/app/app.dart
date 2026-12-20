@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_dispatch_mobile/app/realtime_connection.dart';
 import 'package:smart_dispatch_mobile/app/router.dart';
 import 'package:smart_dispatch_mobile/app/theme.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
@@ -9,6 +10,8 @@ class MainApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keep the realtime connection alive for the whole app session.
+    ref.watch(realtimeConnectionControllerProvider);
     final router = ref.watch(appRouterProvider);
     return MaterialApp.router(
       onGenerateTitle: (BuildContext context) =>
