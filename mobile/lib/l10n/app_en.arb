@@ -23,10 +23,6 @@
   "@signInTitle": {
     "description": "Title of the sign-in screen used while authentication is not implemented yet."
   },
-  "signInComingSoon": "Sign-in will be available in the next build.",
-  "@signInComingSoon": {
-    "description": "Explains that the sign-in form is not part of this phase."
-  },
   "signOut": "Sign out",
   "@signOut": {
     "description": "Label and tooltip of the action that ends the current session."
@@ -122,5 +118,89 @@
   "inaccurateLocationFailure": "Your location is not accurate enough yet. Please try again.",
   "@inaccurateLocationFailure": {
     "description": "Shown when the device's current location is too imprecise to use; asks the user to try again."
+  },
+  "signInEmailLabel": "Email",
+  "@signInEmailLabel": {
+    "description": "Label for the email field on the sign-in screen."
+  },
+  "signInPasswordLabel": "Password",
+  "@signInPasswordLabel": {
+    "description": "Label for the password field on the sign-in screen."
+  },
+  "signInSubmit": "Sign in",
+  "@signInSubmit": {
+    "description": "Button label that submits the sign-in form."
+  },
+  "signInNoAccountPrompt": "Don''t have an account?",
+  "@signInNoAccountPrompt": {
+    "description": "Prompt shown before the sign-up link on the sign-in screen."
+  },
+  "signInSignUpAction": "Sign up",
+  "@signInSignUpAction": {
+    "description": "Link label that opens the sign-up screen from sign-in."
+  },
+  "signUpTitle": "Sign up",
+  "@signUpTitle": {
+    "description": "Title of the sign-up screen."
+  },
+  "signUpNameLabel": "Name",
+  "@signUpNameLabel": {
+    "description": "Label for the name field on the sign-up screen."
+  },
+  "signUpEmailLabel": "Email",
+  "@signUpEmailLabel": {
+    "description": "Label for the email field on the sign-up screen."
+  },
+  "signUpPasswordLabel": "Password",
+  "@signUpPasswordLabel": {
+    "description": "Label for the password field on the sign-up screen."
+  },
+  "signUpRoleLabel": "Account type",
+  "@signUpRoleLabel": {
+    "description": "Label for the role selector on the sign-up screen."
+  },
+  "signUpRoleCitizen": "Citizen",
+  "@signUpRoleCitizen": {
+    "description": "Option for creating a citizen account."
+  },
+  "signUpRoleOperator": "Operator",
+  "@signUpRoleOperator": {
+    "description": "Option for creating an operator account."
+  },
+  "signUpSubmit": "Create account",
+  "@signUpSubmit": {
+    "description": "Button label that submits the sign-up form."
+  },
+  "signUpHaveAccountPrompt": "Already have an account?",
+  "@signUpHaveAccountPrompt": {
+    "description": "Prompt shown before the sign-in link on the sign-up screen."
+  },
+  "signUpSignInAction": "Sign in",
+  "@signUpSignInAction": {
+    "description": "Link label that opens the sign-in screen from sign-up."
+  },
+  "fieldRequired": "This field is required.",
+  "@fieldRequired": {
+    "description": "Validation message shown when a required field is empty."
+  },
+  "emailInvalid": "Enter a valid email address.",
+  "@emailInvalid": {
+    "description": "Validation message shown when an email address is not valid."
+  },
+  "emailTooLong": "Email must be 190 characters or fewer.",
+  "@emailTooLong": {
+    "description": "Validation message shown when the email exceeds the maximum length."
+  },
+  "nameTooLong": "Name must be 120 characters or fewer.",
+  "@nameTooLong": {
+    "description": "Validation message shown when the name exceeds the maximum length."
+  },
+  "passwordLengthRule": "Password must be between 6 and 100 characters.",
+  "@passwordLengthRule": {
+    "description": "Validation message shown when the password length is outside the allowed range."
+  },
+  "emailAlreadyExistsFailure": "An account with this email already exists.",
+  "@emailAlreadyExistsFailure": {
+    "description": "Shown when sign-up fails because the email is already registered."
   }
 }

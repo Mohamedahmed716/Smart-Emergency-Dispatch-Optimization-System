@@ -9,6 +9,7 @@ String failureMessage(Failure failure, AppLocalizations l10n) =>
       ConnectionSecurityFailure() => l10n.connectionSecurityFailure,
       UnauthorizedFailure() => l10n.unauthorizedFailure,
       InvalidCredentialsFailure() => l10n.invalidCredentialsFailure,
+      EmailAlreadyExistsFailure() => l10n.emailAlreadyExistsFailure,
       ConflictFailure() => l10n.conflictFailure,
       ForbiddenFailure() => l10n.forbiddenFailure,
       NotFoundFailure() => l10n.notFoundFailure,

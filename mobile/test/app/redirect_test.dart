@@ -43,12 +43,12 @@ void main() {
       ),
       (
         state: const SessionState.signedOut(),
-        location: '/register',
+        location: '/sign-up',
         expected: null,
       ),
       (
         state: const SessionState.restoring(),
-        location: '/register',
+        location: '/sign-up',
         expected: '/splash',
       ),
       (
@@ -78,7 +78,7 @@ void main() {
       ),
       (
         state: SessionState.signedIn(_user(UserRole.citizen)),
-        location: '/register',
+        location: '/sign-up',
         expected: '/citizen',
       ),
       (
@@ -103,7 +103,7 @@ void main() {
       ),
       (
         state: SessionState.signedIn(_user(UserRole.operator)),
-        location: '/register',
+        location: '/sign-up',
         expected: '/operator',
       ),
       (
@@ -113,7 +113,7 @@ void main() {
       ),
       (
         state: const SessionState.unsupportedRole(),
-        location: '/register',
+        location: '/sign-up',
         expected: '/unsupported-role',
       ),
       (

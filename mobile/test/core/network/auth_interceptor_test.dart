@@ -76,6 +76,39 @@ void main() {
     verifyNever(() => tokenStore.read());
   });
 
+  test('marks sign-in requests as public and skips token attachment', () async {
+    when(() => tokenStore.read()).thenAnswer((_) async => 'jwt-token');
+
+    await dio.post<dynamic>(
+      '/api/auth/login',
+      data: {'email': 'a@b.com', 'password': 'secret12'},
+      options: Options(extra: {'public': true}),
+    );
+
+    expect(adapter.lastRequest?.extra['public'], isTrue);
+    expect(adapter.lastRequest?.headers['Authorization'], isNull);
+    verifyNever(() => tokenStore.read());
+  });
+
+  test('marks sign-up requests as public and skips token attachment', () async {
+    when(() => tokenStore.read()).thenAnswer((_) async => 'jwt-token');
+
+    await dio.post<dynamic>(
+      '/api/auth/register',
+      data: {
+        'name': 'Sara',
+        'email': 'a@b.com',
+        'password': 'secret12',
+        'role': 'citizen',
+      },
+      options: Options(extra: {'public': true}),
+    );
+
+    expect(adapter.lastRequest?.extra['public'], isTrue);
+    expect(adapter.lastRequest?.headers['Authorization'], isNull);
+    verifyNever(() => tokenStore.read());
+  });
+
   test('ends the session on a 401 for a protected request', () async {
     when(() => tokenStore.read()).thenAnswer((_) async => 'jwt-token');
     adapter.statusCode = 401;
@@ -119,6 +152,22 @@ void main() {
 
     expect(thrown, isNotNull);
     expect(mapDioExceptionToFailure(thrown!), isA<InvalidCredentialsFailure>());
+    expect(expirations, 0);
+  });
+
+  test('does not end the session on a public sign-up 409', () async {
+    adapter.statusCode = 409;
+    adapter.body =
+        '{"error":{"code":"EMAIL_EXISTS","message":"Email already exists."}}';
+
+    await expectLater(
+      dio.post<dynamic>(
+        '/api/auth/register',
+        options: Options(extra: {'public': true}),
+      ),
+      throwsA(isA<DioException>()),
+    );
+
     expect(expirations, 0);
   });
 }

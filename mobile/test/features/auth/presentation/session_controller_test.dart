@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -27,6 +29,7 @@ void main() {
   setUp(() {
     repository = MockAuthRepository();
     when(() => repository.clearLocalSession()).thenAnswer((_) async {});
+    when(() => repository.signOut()).thenAnswer((_) async {});
     container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [authRepositoryProvider.overrideWithValue(repository)],
@@ -104,12 +107,98 @@ void main() {
     when(() => repository.restoreSession())
         .thenAnswer((_) async => _user(UserRole.operator));
     when(() => repository.signOut())
-        .thenAnswer((_) async => throw const ServerFailure(statusCode: 500));
+        .thenAnswer((_) async => throw const NoConnectionFailure());
 
     final session = watchSession();
     await pumpEventQueue();
     await container.read(sessionControllerProvider.notifier).signOut();
 
     expect(session.read(), isA<SessionSignedOut>());
+    verify(() => repository.signOut()).called(1);
+    verifyNever(() => repository.clearLocalSession());
+  });
+
+  test('sign-out clears session when server returns 401', () async {
+    when(() => repository.restoreSession())
+        .thenAnswer((_) async => _user(UserRole.operator));
+    when(() => repository.signOut())
+        .thenAnswer((_) async => throw const UnauthorizedFailure());
+
+    final session = watchSession();
+    await pumpEventQueue();
+    await container.read(sessionControllerProvider.notifier).signOut();
+
+    expect(session.read(), isA<SessionSignedOut>());
+    verifyNever(() => repository.clearLocalSession());
+  });
+
+  test('sign-out ends the session even when local clearing throws', () async {
+    when(() => repository.restoreSession())
+        .thenAnswer((_) async => _user(UserRole.operator));
+    when(() => repository.clearLocalSession())
+        .thenAnswer((_) async => throw StateError('storage failure'));
+
+    final session = watchSession();
+    await pumpEventQueue();
+
+    await expectLater(
+      container.read(sessionControllerProvider.notifier).signOut(),
+      completes,
+    );
+    await pumpEventQueue();
+
+    expect(session.read(), isA<SessionSignedOut>());
+  });
+
+  test('a late restore cannot replace a newer sign-in', () async {
+    final restore = Completer<User>();
+    when(() => repository.restoreSession()).thenAnswer((_) => restore.future);
+
+    final session = watchSession();
+    await pumpEventQueue();
+
+    final newerUser = _user(UserRole.operator);
+    final accepted = container
+        .read(sessionControllerProvider.notifier)
+        .completeSignIn(newerUser);
+    expect(accepted, isTrue);
+
+    restore.complete(_user(UserRole.citizen));
+    await pumpEventQueue();
+
+    expect(session.read(), isA<SessionSignedIn>());
+    expect((session.read() as SessionSignedIn).user.role, UserRole.operator);
+  });
+
+  test('a late restore cannot replace a newer sign-out', () async {
+    final restore = Completer<User>();
+    when(() => repository.restoreSession()).thenAnswer((_) => restore.future);
+
+    final session = watchSession();
+    await pumpEventQueue();
+
+    await container.read(sessionControllerProvider.notifier).signOut();
+    restore.complete(_user(UserRole.citizen));
+    await pumpEventQueue();
+
+    expect(session.read(), isA<SessionSignedOut>());
+  });
+
+  test('a late restore cannot replace a newer admin state', () async {
+    final restore = Completer<User>();
+    when(() => repository.restoreSession()).thenAnswer((_) => restore.future);
+
+    final session = watchSession();
+    await pumpEventQueue();
+
+    final accepted = container
+        .read(sessionControllerProvider.notifier)
+        .completeSignIn(_user(UserRole.admin));
+    expect(accepted, isFalse);
+
+    restore.complete(_user(UserRole.citizen));
+    await pumpEventQueue();
+
+    expect(session.read(), isA<SessionUnsupportedRole>());
   });
 }

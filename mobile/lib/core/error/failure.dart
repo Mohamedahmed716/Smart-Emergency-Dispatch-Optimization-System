@@ -160,6 +160,26 @@ final class InvalidCredentialsFailure extends HttpFailure {
   String get code => 'invalid_credentials';
 }
 
+final class EmailAlreadyExistsFailure extends HttpFailure {
+  const EmailAlreadyExistsFailure({
+    super.message = 'An account with this email already exists.',
+    super.cause,
+    super.stackTrace,
+  });
+
+  @override
+  int get statusCode => 409;
+
+  @override
+  String get code => 'email_exists';
+
+  @override
+  Map<String, Object?> get context => {
+    'statusCode': statusCode,
+    'serverCode': 'EMAIL_EXISTS',
+  };
+}
+
 final class ConflictFailure extends HttpFailure {
   const ConflictFailure({
     this.serverCode,

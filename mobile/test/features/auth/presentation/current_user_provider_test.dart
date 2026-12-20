@@ -44,9 +44,9 @@ void main() {
     final buildsAfterRestore = container.read(perUser);
 
     // A different user signs in -> id changes -> provider rebuilds/resets.
-    when(() => repository.restoreSession())
-        .thenAnswer((_) async => _user(2, UserRole.citizen));
-    await container.read(sessionControllerProvider.notifier).bootstrap();
+    container
+        .read(sessionControllerProvider.notifier)
+        .completeSignIn(_user(2, UserRole.citizen));
     await pumpEventQueue();
 
     expect(container.read(currentUserProvider)?.id, 2);

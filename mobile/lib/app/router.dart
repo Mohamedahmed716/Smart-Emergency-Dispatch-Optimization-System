@@ -30,6 +30,7 @@ GoRouter appRouter(Ref ref) {
     routes: [
       $splashRoute,
       $signInRoute,
+      $signUpRoute,
       $unsupportedRoleRoute,
       $citizenHomeRoute,
       $operatorHomeRoute,

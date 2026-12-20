@@ -23,10 +23,6 @@
   "@signInTitle": {
     "description": "Title of the sign-in screen used while authentication is not implemented yet."
   },
-  "signInComingSoon": "ستتوفر إمكانية تسجيل الدخول في الإصدار القادم.",
-  "@signInComingSoon": {
-    "description": "Explains that the sign-in form is not part of this phase."
-  },
   "signOut": "تسجيل الخروج",
   "@signOut": {
     "description": "Label and tooltip of the action that ends the current session."
@@ -122,5 +118,89 @@
   "inaccurateLocationFailure": "موقعك الحالي ليس دقيقًا بما يكفي. يُرجى المحاولة مرة أخرى.",
   "@inaccurateLocationFailure": {
     "description": "Shown when the device's current location is too imprecise to use; asks the user to try again."
+  },
+  "signInEmailLabel": "البريد الإلكتروني",
+  "@signInEmailLabel": {
+    "description": "Label for the email field on the sign-in screen."
+  },
+  "signInPasswordLabel": "كلمة المرور",
+  "@signInPasswordLabel": {
+    "description": "Label for the password field on the sign-in screen."
+  },
+  "signInSubmit": "تسجيل الدخول",
+  "@signInSubmit": {
+    "description": "Button label that submits the sign-in form."
+  },
+  "signInNoAccountPrompt": "ليس لديك حساب؟",
+  "@signInNoAccountPrompt": {
+    "description": "Prompt shown before the sign-up link on the sign-in screen."
+  },
+  "signInSignUpAction": "إنشاء حساب",
+  "@signInSignUpAction": {
+    "description": "Link label that opens the sign-up screen from sign-in."
+  },
+  "signUpTitle": "إنشاء حساب",
+  "@signUpTitle": {
+    "description": "Title of the sign-up screen."
+  },
+  "signUpNameLabel": "الاسم",
+  "@signUpNameLabel": {
+    "description": "Label for the name field on the sign-up screen."
+  },
+  "signUpEmailLabel": "البريد الإلكتروني",
+  "@signUpEmailLabel": {
+    "description": "Label for the email field on the sign-up screen."
+  },
+  "signUpPasswordLabel": "كلمة المرور",
+  "@signUpPasswordLabel": {
+    "description": "Label for the password field on the sign-up screen."
+  },
+  "signUpRoleLabel": "نوع الحساب",
+  "@signUpRoleLabel": {
+    "description": "Label for the role selector on the sign-up screen."
+  },
+  "signUpRoleCitizen": "مواطن",
+  "@signUpRoleCitizen": {
+    "description": "Option for creating a citizen account."
+  },
+  "signUpRoleOperator": "مشغّل",
+  "@signUpRoleOperator": {
+    "description": "Option for creating an operator account."
+  },
+  "signUpSubmit": "إنشاء الحساب",
+  "@signUpSubmit": {
+    "description": "Button label that submits the sign-up form."
+  },
+  "signUpHaveAccountPrompt": "لديك حساب بالفعل؟",
+  "@signUpHaveAccountPrompt": {
+    "description": "Prompt shown before the sign-in link on the sign-up screen."
+  },
+  "signUpSignInAction": "تسجيل الدخول",
+  "@signUpSignInAction": {
+    "description": "Link label that opens the sign-in screen from sign-up."
+  },
+  "fieldRequired": "هذا الحقل مطلوب.",
+  "@fieldRequired": {
+    "description": "Validation message shown when a required field is empty."
+  },
+  "emailInvalid": "أدخل بريدًا إلكترونيًا صالحًا.",
+  "@emailInvalid": {
+    "description": "Validation message shown when an email address is not valid."
+  },
+  "emailTooLong": "يجب ألا يزيد البريد الإلكتروني عن 190 حرفًا.",
+  "@emailTooLong": {
+    "description": "Validation message shown when the email exceeds the maximum length."
+  },
+  "nameTooLong": "يجب ألا يزيد الاسم عن 120 حرفًا.",
+  "@nameTooLong": {
+    "description": "Validation message shown when the name exceeds the maximum length."
+  },
+  "passwordLengthRule": "يجب أن تتكون كلمة المرور من 6 إلى 100 حرف.",
+  "@passwordLengthRule": {
+    "description": "Validation message shown when the password length is outside the allowed range."
+  },
+  "emailAlreadyExistsFailure": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
+  "@emailAlreadyExistsFailure": {
+    "description": "Shown when sign-up fails because the email is already registered."
   }
 }

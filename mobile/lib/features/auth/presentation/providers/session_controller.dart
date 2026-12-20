@@ -4,7 +4,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/core/network/session_expiry_signal.dart';
 import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
+import 'package:smart_dispatch_mobile/features/auth/domain/entities/user.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.dart';
+import 'package:smart_dispatch_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/session_state.dart';
 
 part 'generated/session_controller.g.dart';
@@ -13,6 +15,7 @@ part 'generated/session_controller.g.dart';
 class SessionController extends _$SessionController {
   bool _started = false;
   bool _restoring = false;
+  int _generation = 0;
 
   @override
   SessionState build() {
@@ -31,44 +34,85 @@ class SessionController extends _$SessionController {
   }
 
   /// Restores a stored session, or retries after a failed attempt.
+  ///
+  /// Capture the generation before awaiting restore so sign-in, sign-out,
+  /// expiry and unsupported-role transitions invalidate stale restore results.
   Future<void> bootstrap() async {
     if (_restoring) return;
+    if (state is SessionSignedIn || state is SessionUnsupportedRole) return;
+    final generation = _generation;
     _restoring = true;
     state = const SessionState.restoring();
     try {
       final user = await ref.read(authRepositoryProvider).restoreSession();
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
+      if (state is SessionSignedIn || state is SessionUnsupportedRole) return;
       if (user == null) {
         state = const SessionState.signedOut();
-      } else if (user.role == UserRole.admin) {
-        state = const SessionState.unsupportedRole();
       } else {
-        state = SessionState.signedIn(user);
+        completeSignIn(user);
       }
     } on UnauthorizedFailure {
+      if (!ref.mounted || generation != _generation) return;
       await expire();
     } on Failure catch (failure) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       state = SessionState.restoreFailed(failure);
     } finally {
       _restoring = false;
     }
   }
 
-  Future<void> signOut() async {
-    try {
-      await ref.read(authRepositoryProvider).signOut();
-    } on Failure {
-      // Clear local state even when the server cannot be reached.
+  /// Marks an already-authenticated user as signed in.
+  ///
+  /// This transition increments the generation. Returns false for roles that
+  /// can only see the unsupported screen.
+  bool completeSignIn(User user) {
+    _generation++;
+    if (user.role == UserRole.admin) {
+      state = const SessionState.unsupportedRole();
+      return false;
     }
-    await expire();
+    state = SessionState.signedIn(user);
+    return true;
+  }
+
+  /// Ends the session immediately; server and storage cleanup are best effort.
+  Future<void> signOut() {
+    final repo = ref.read(authRepositoryProvider);
+    _generation++;
+    if (ref.mounted && state is! SessionSignedOut) {
+      state = const SessionState.signedOut();
+    }
+    unawaited(_finishSignOut(repo));
+    return Future<void>.value();
   }
 
   /// Called by the expiry signal on 401 and by local sign-out.
-  Future<void> expire() async {
-    await ref.read(authRepositoryProvider).clearLocalSession();
-    if (!ref.mounted) return;
-    if (state is SessionSignedOut) return;
-    state = const SessionState.signedOut();
+  Future<void> expire() {
+    final repo = ref.read(authRepositoryProvider);
+    _generation++;
+    if (ref.mounted && state is! SessionSignedOut) {
+      state = const SessionState.signedOut();
+    }
+    unawaited(_clearLocalSession(repo));
+    return Future<void>.value();
+  }
+
+  Future<void> _finishSignOut(AuthRepository repo) async {
+    try {
+      // Repository signOut owns local clearing and best-effort server revocation.
+      await repo.signOut();
+    } catch (_) {
+      // Storage/server cleanup is best-effort; the UI state is already signed out.
+    }
+  }
+
+  Future<void> _clearLocalSession(AuthRepository repo) async {
+    try {
+      await repo.clearLocalSession();
+    } catch (_) {
+      // Ignore local clear failures; the UI is already signed out.
+    }
   }
 }

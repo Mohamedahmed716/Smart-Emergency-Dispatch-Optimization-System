@@ -61,6 +61,12 @@ Failure _mapHttpResponse(DioException exception, StackTrace stackTrace) {
         stackTrace: stackTrace,
       );
 
+    case 409 when serverCode == 'EMAIL_EXISTS':
+      return EmailAlreadyExistsFailure(
+        cause: exception,
+        stackTrace: stackTrace,
+      );
+
     case 409:
       return ConflictFailure(
         serverCode: serverCode,

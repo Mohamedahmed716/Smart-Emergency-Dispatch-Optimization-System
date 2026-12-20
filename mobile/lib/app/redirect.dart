@@ -17,7 +17,7 @@ bool _matches(String location, String base) =>
     location == base || location.startsWith('$base/');
 
 String? _signedOutRedirect(String location) {
-  if (location == '/sign-in' || location == '/register') return null;
+  if (location == '/sign-in' || location == '/sign-up') return null;
   return '/sign-in';
 }
 
@@ -25,7 +25,7 @@ String? _signedInRedirect(UserRole role, String location) {
   final home = _homeFor(role);
   if (location == '/splash' ||
       location == '/sign-in' ||
-      location == '/register' ||
+      location == '/sign-up' ||
       location == '/unsupported-role') {
     return home;
   }

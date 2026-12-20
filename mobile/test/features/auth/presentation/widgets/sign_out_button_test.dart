@@ -57,6 +57,6 @@ void main() {
 
     expect(session.read(), isA<SessionSignedOut>());
     verify(() => repository.signOut()).called(1);
-    verify(() => repository.clearLocalSession()).called(1);
+    verifyNever(() => repository.clearLocalSession());
   });
 }
