@@ -19,6 +19,7 @@ String failureMessage(Failure failure, AppLocalizations l10n) =>
       SerializationFailure() => l10n.serializationFailure,
       LocationServiceDisabledFailure() => l10n.locationServiceDisabledFailure,
       LocationPermissionDeniedFailure() => l10n.locationPermissionDeniedFailure,
+      LocationTimeoutFailure() => l10n.locationTimeoutFailure,
       InaccurateLocationFailure() => l10n.inaccurateLocationFailure,
       UnexpectedFailure() => l10n.unexpectedFailure,
     };

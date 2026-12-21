@@ -352,6 +352,17 @@ final class LocationPermissionDeniedFailure extends LocationFailure {
   Map<String, Object?> get context => {'permanently': permanently};
 }
 
+final class LocationTimeoutFailure extends LocationFailure {
+  const LocationTimeoutFailure({
+    super.message = 'Could not get your location in time.',
+    super.cause,
+    super.stackTrace,
+  });
+
+  @override
+  String get code => 'location.timeout';
+}
+
 final class InaccurateLocationFailure extends LocationFailure {
   const InaccurateLocationFailure({
     super.message = 'The current location is not accurate enough.',

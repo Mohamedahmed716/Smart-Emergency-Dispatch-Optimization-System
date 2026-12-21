@@ -202,5 +202,191 @@
   "emailAlreadyExistsFailure": "An account with this email already exists.",
   "@emailAlreadyExistsFailure": {
     "description": "Shown when sign-up fails because the email is already registered."
+  },
+  "locationTimeoutFailure": "Could not get your location in time. Move to an open area and try again.",
+  "@locationTimeoutFailure": {
+    "description": "Shown when no GPS fix arrives within the location timeout."
+  },
+  "reportIncidentAction": "Report an incident",
+  "@reportIncidentAction": {
+    "description": "Button on the citizen home screen that opens the report screen."
+  },
+  "reportIncidentTitle": "Report an incident",
+  "@reportIncidentTitle": {
+    "description": "Title of the screen where a citizen files an incident."
+  },
+  "reportLocationSectionTitle": "Location",
+  "@reportLocationSectionTitle": {
+    "description": "Heading above the location preview on the report screen."
+  },
+  "reportLocationExplanation": "Your location is attached to the report so responders can reach you.",
+  "@reportLocationExplanation": {
+    "description": "Explains why location access is requested before the permission prompt."
+  },
+  "reportLocationAllowAction": "Allow location",
+  "@reportLocationAllowAction": {
+    "description": "Button that requests location permission from the system."
+  },
+  "reportLocationOpenSettings": "Open settings",
+  "@reportLocationOpenSettings": {
+    "description": "Button that opens the app settings when location permission is blocked."
+  },
+  "reportLocationPermanentlyDenied": "Location access is blocked. Allow it in app settings.",
+  "@reportLocationPermanentlyDenied": {
+    "description": "Shown when location permission was permanently denied."
+  },
+  "reportLocationServiceOff": "Location services are off.",
+  "@reportLocationServiceOff": {
+    "description": "Shown when device location services are disabled."
+  },
+  "reportLocationTurnOnAction": "Turn on location",
+  "@reportLocationTurnOnAction": {
+    "description": "Button that opens the system location settings."
+  },
+  "reportLocationLocating": "Finding your location…",
+  "@reportLocationLocating": {
+    "description": "Shown while the app is waiting for a GPS fix."
+  },
+  "reportLocationRefreshTooltip": "Refresh location",
+  "@reportLocationRefreshTooltip": {
+    "description": "Tooltip of the button that fetches a fresh location fix."
+  },
+  "reportLocationAccuracy": "Accuracy ±{meters} m",
+  "@reportLocationAccuracy": {
+    "description": "Shows the estimated accuracy of the current location fix.",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "reportLocationLowAccuracyHint": "Accuracy is low. You can still send the report.",
+  "@reportLocationLowAccuracyHint": {
+    "description": "Non-blocking note shown when the location fix has low accuracy."
+  },
+  "reportLocationMapSemantics": "Map showing your location",
+  "@reportLocationMapSemantics": {
+    "description": "Screen-reader label for the location map preview."
+  },
+  "mapAttributionOpenStreetMap": "© OpenStreetMap contributors",
+  "@mapAttributionOpenStreetMap": {
+    "description": "Attribution text required when showing OpenStreetMap tiles."
+  },
+  "reportSeverityLabel": "Severity",
+  "@reportSeverityLabel": {
+    "description": "Heading above the severity picker on the report screen."
+  },
+  "severityLow": "Low",
+  "@severityLow": {
+    "description": "Label for severity level 1."
+  },
+  "severityMinor": "Minor",
+  "@severityMinor": {
+    "description": "Label for severity level 2."
+  },
+  "severityModerate": "Moderate",
+  "@severityModerate": {
+    "description": "Label for severity level 3."
+  },
+  "severitySevere": "Severe",
+  "@severitySevere": {
+    "description": "Label for severity level 4."
+  },
+  "severityCritical": "Critical",
+  "@severityCritical": {
+    "description": "Label for severity level 5."
+  },
+  "reportSeverityOptionSemantics": "Level {level}: {label}",
+  "@reportSeverityOptionSemantics": {
+    "description": "Screen-reader label for one severity option.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSeverityRequired": "Choose a severity level.",
+  "@reportSeverityRequired": {
+    "description": "Validation message shown when no severity level was selected."
+  },
+  "reportDescriptionLabel": "Description",
+  "@reportDescriptionLabel": {
+    "description": "Label for the description field on the report screen."
+  },
+  "reportDescriptionHint": "What is happening?",
+  "@reportDescriptionHint": {
+    "description": "Hint inside the description field on the report screen."
+  },
+  "reportDescriptionRequired": "Describe what is happening.",
+  "@reportDescriptionRequired": {
+    "description": "Validation message shown when the description is empty."
+  },
+  "reportDescriptionTooLong": "Description must be 500 characters or fewer.",
+  "@reportDescriptionTooLong": {
+    "description": "Validation message shown when the description exceeds 500 characters."
+  },
+  "reportSubmit": "Send report",
+  "@reportSubmit": {
+    "description": "Button label that submits the incident report."
+  },
+  "reportVerifying": "The request timed out. Checking whether your report was received…",
+  "@reportVerifying": {
+    "description": "Shown after a timed-out report while the app checks the citizen's incidents."
+  },
+  "reportNotReceived": "Your report was not received. You can send it again.",
+  "@reportNotReceived": {
+    "description": "Shown after a timed-out report when the follow-up check found no match."
+  },
+  "reportUnverified": "The request timed out and we could not check whether your report was received. Check again before sending.",
+  "@reportUnverified": {
+    "description": "Shown when a timed-out report could not be verified against the citizen's incidents."
+  },
+  "reportCheckAgainAction": "Check again",
+  "@reportCheckAgainAction": {
+    "description": "Button that repeats the check for a timed-out report."
+  },
+  "reportSuccessTitle": "Report sent",
+  "@reportSuccessTitle": {
+    "description": "Heading shown after an incident report is accepted."
+  },
+  "reportSuccessMessage": "Responders will be assigned automatically.",
+  "@reportSuccessMessage": {
+    "description": "Explains what happens after an incident report is accepted."
+  },
+  "reportSuccessReference": "Report #{id}",
+  "@reportSuccessReference": {
+    "description": "Shows the server-assigned incident number.",
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "reportStatusLabel": "Status",
+  "@reportStatusLabel": {
+    "description": "Label shown next to the incident status."
+  },
+  "reportSuccessDoneAction": "Done",
+  "@reportSuccessDoneAction": {
+    "description": "Button that leaves the success view and returns to the citizen home."
+  },
+  "incidentStatusPending": "Pending",
+  "@incidentStatusPending": {
+    "description": "Localized label for the pending incident status."
+  },
+  "incidentStatusAssigned": "Assigned",
+  "@incidentStatusAssigned": {
+    "description": "Localized label for the assigned incident status."
+  },
+  "incidentStatusArrived": "Arrived",
+  "@incidentStatusArrived": {
+    "description": "Localized label for the arrived incident status."
+  },
+  "incidentStatusResolved": "Resolved",
+  "@incidentStatusResolved": {
+    "description": "Localized label for the resolved incident status."
   }
 }

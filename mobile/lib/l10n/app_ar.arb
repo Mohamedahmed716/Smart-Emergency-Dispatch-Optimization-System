@@ -202,5 +202,173 @@
   "emailAlreadyExistsFailure": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
   "@emailAlreadyExistsFailure": {
     "description": "Shown when sign-up fails because the email is already registered."
+  },
+  "locationTimeoutFailure": "تعذّر تحديد موقعك في الوقت المحدد. انتقل إلى مكان مفتوح وحاول مرة أخرى.",
+  "@locationTimeoutFailure": {
+    "description": "Shown when no GPS fix arrives within the location timeout."
+  },
+  "reportIncidentAction": "الإبلاغ عن حادث",
+  "@reportIncidentAction": {
+    "description": "Button on the citizen home screen that opens the report screen."
+  },
+  "reportIncidentTitle": "الإبلاغ عن حادث",
+  "@reportIncidentTitle": {
+    "description": "Title of the screen where a citizen files an incident."
+  },
+  "reportLocationSectionTitle": "الموقع",
+  "@reportLocationSectionTitle": {
+    "description": "Heading above the location preview on the report screen."
+  },
+  "reportLocationExplanation": "يُرفق موقعك بالبلاغ ليتمكن المستجيبون من الوصول إليك.",
+  "@reportLocationExplanation": {
+    "description": "Explains why location access is requested before the permission prompt."
+  },
+  "reportLocationAllowAction": "السماح بالوصول إلى الموقع",
+  "@reportLocationAllowAction": {
+    "description": "Button that requests location permission from the system."
+  },
+  "reportLocationOpenSettings": "فتح الإعدادات",
+  "@reportLocationOpenSettings": {
+    "description": "Button that opens the app settings when location permission is blocked."
+  },
+  "reportLocationPermanentlyDenied": "الوصول إلى الموقع محظور. اسمح به من إعدادات التطبيق.",
+  "@reportLocationPermanentlyDenied": {
+    "description": "Shown when location permission was permanently denied."
+  },
+  "reportLocationServiceOff": "خدمات الموقع متوقفة.",
+  "@reportLocationServiceOff": {
+    "description": "Shown when device location services are disabled."
+  },
+  "reportLocationTurnOnAction": "تفعيل الموقع",
+  "@reportLocationTurnOnAction": {
+    "description": "Button that opens the system location settings."
+  },
+  "reportLocationLocating": "جارٍ تحديد موقعك…",
+  "@reportLocationLocating": {
+    "description": "Shown while the app is waiting for a GPS fix."
+  },
+  "reportLocationRefreshTooltip": "تحديث الموقع",
+  "@reportLocationRefreshTooltip": {
+    "description": "Tooltip of the button that fetches a fresh location fix."
+  },
+  "reportLocationAccuracy": "الدقة ±{meters} م",
+  "@reportLocationAccuracy": {
+    "description": "Shows the estimated accuracy of the current location fix."
+  },
+  "reportLocationLowAccuracyHint": "الدقة منخفضة. لا يزال بإمكانك إرسال البلاغ.",
+  "@reportLocationLowAccuracyHint": {
+    "description": "Non-blocking note shown when the location fix has low accuracy."
+  },
+  "reportLocationMapSemantics": "خريطة تعرض موقعك",
+  "@reportLocationMapSemantics": {
+    "description": "Screen-reader label for the location map preview."
+  },
+  "mapAttributionOpenStreetMap": "© مساهمو OpenStreetMap",
+  "@mapAttributionOpenStreetMap": {
+    "description": "Attribution text required when showing OpenStreetMap tiles."
+  },
+  "reportSeverityLabel": "درجة الخطورة",
+  "@reportSeverityLabel": {
+    "description": "Heading above the severity picker on the report screen."
+  },
+  "severityLow": "منخفض",
+  "@severityLow": {
+    "description": "Label for severity level 1."
+  },
+  "severityMinor": "طفيف",
+  "@severityMinor": {
+    "description": "Label for severity level 2."
+  },
+  "severityModerate": "متوسط",
+  "@severityModerate": {
+    "description": "Label for severity level 3."
+  },
+  "severitySevere": "شديد",
+  "@severitySevere": {
+    "description": "Label for severity level 4."
+  },
+  "severityCritical": "حرج",
+  "@severityCritical": {
+    "description": "Label for severity level 5."
+  },
+  "reportSeverityOptionSemantics": "المستوى {level}: {label}",
+  "@reportSeverityOptionSemantics": {
+    "description": "Screen-reader label for one severity option."
+  },
+  "reportSeverityRequired": "اختر درجة الخطورة.",
+  "@reportSeverityRequired": {
+    "description": "Validation message shown when no severity level was selected."
+  },
+  "reportDescriptionLabel": "الوصف",
+  "@reportDescriptionLabel": {
+    "description": "Label for the description field on the report screen."
+  },
+  "reportDescriptionHint": "ما الذي يحدث؟",
+  "@reportDescriptionHint": {
+    "description": "Hint inside the description field on the report screen."
+  },
+  "reportDescriptionRequired": "صف ما يحدث.",
+  "@reportDescriptionRequired": {
+    "description": "Validation message shown when the description is empty."
+  },
+  "reportDescriptionTooLong": "يجب ألا يزيد الوصف عن 500 حرف.",
+  "@reportDescriptionTooLong": {
+    "description": "Validation message shown when the description exceeds 500 characters."
+  },
+  "reportSubmit": "إرسال البلاغ",
+  "@reportSubmit": {
+    "description": "Button label that submits the incident report."
+  },
+  "reportVerifying": "انتهت مهلة الطلب. جارٍ التحقق مما إذا كان بلاغك قد وصل…",
+  "@reportVerifying": {
+    "description": "Shown after a timed-out report while the app checks the citizen's incidents."
+  },
+  "reportNotReceived": "لم يتم استلام بلاغك. يمكنك إرساله مرة أخرى.",
+  "@reportNotReceived": {
+    "description": "Shown after a timed-out report when the follow-up check found no match."
+  },
+  "reportUnverified": "انتهت مهلة الطلب وتعذّر التحقق مما إذا كان بلاغك قد وصل. تحقق مرة أخرى قبل الإرسال.",
+  "@reportUnverified": {
+    "description": "Shown when a timed-out report could not be verified against the citizen's incidents."
+  },
+  "reportCheckAgainAction": "التحقق مرة أخرى",
+  "@reportCheckAgainAction": {
+    "description": "Button that repeats the check for a timed-out report."
+  },
+  "reportSuccessTitle": "تم إرسال البلاغ",
+  "@reportSuccessTitle": {
+    "description": "Heading shown after an incident report is accepted."
+  },
+  "reportSuccessMessage": "سيتم إسناد المستجيبين تلقائيًا.",
+  "@reportSuccessMessage": {
+    "description": "Explains what happens after an incident report is accepted."
+  },
+  "reportSuccessReference": "البلاغ رقم {id}",
+  "@reportSuccessReference": {
+    "description": "Shows the server-assigned incident number."
+  },
+  "reportStatusLabel": "الحالة",
+  "@reportStatusLabel": {
+    "description": "Label shown next to the incident status."
+  },
+  "reportSuccessDoneAction": "تم",
+  "@reportSuccessDoneAction": {
+    "description": "Button that leaves the success view and returns to the citizen home."
+  },
+  "incidentStatusPending": "قيد الانتظار",
+  "@incidentStatusPending": {
+    "description": "Localized label for the pending incident status."
+  },
+  "incidentStatusAssigned": "تم الإسناد",
+  "@incidentStatusAssigned": {
+    "description": "Localized label for the assigned incident status."
+  },
+  "incidentStatusArrived": "وصل",
+  "@incidentStatusArrived": {
+    "description": "Localized label for the arrived incident status."
+  },
+  "incidentStatusResolved": "تم الحل",
+  "@incidentStatusResolved": {
+    "description": "Localized label for the resolved incident status."
   }
 }

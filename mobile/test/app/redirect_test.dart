@@ -68,8 +68,28 @@ void main() {
       ),
       (
         state: SessionState.signedIn(_user(UserRole.citizen)),
+        location: '/citizen/report',
+        expected: null,
+      ),
+      (
+        state: SessionState.signedIn(_user(UserRole.citizen)),
         location: '/citizen/incidents/5',
         expected: null,
+      ),
+      (
+        state: SessionState.signedIn(_user(UserRole.operator)),
+        location: '/citizen/report',
+        expected: '/operator',
+      ),
+      (
+        state: const SessionState.signedOut(),
+        location: '/citizen/report',
+        expected: '/sign-in',
+      ),
+      (
+        state: const SessionState.restoring(),
+        location: '/citizen/report',
+        expected: '/splash',
       ),
       (
         state: SessionState.signedIn(_user(UserRole.citizen)),

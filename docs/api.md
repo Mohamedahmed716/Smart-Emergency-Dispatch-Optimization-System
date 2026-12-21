@@ -20,11 +20,38 @@ Spring Boot backend, REST under `/api`.
 
 | Role | Endpoints |
 |---|---|
-| Citizen | `POST /api/incidents` (`lat`, `lng`, `severity` 1-5, `description` up to 500 characters), `GET /api/incidents/mine` |
+| Citizen | `POST /api/incidents` (`lat`, `lng`, `severity` 1-5, `description` up to 500 characters and non-blank), `GET /api/incidents/mine` |
 | Operator | `GET /api/operators/me`, `PATCH /api/operators/me/status` (`available`, `off_duty`), `PATCH /api/operators/me/location`, `GET /api/assignments/active`, `GET /api/assignments/mine`, `PATCH /api/assignments/{id}/arrive`, `PATCH /api/assignments/{id}/resolve` |
 | Any signed in | `GET /api/incidents/{id}` (server checks access) |
 
 Admin endpoints exist too; check the backend before using them.
+
+### Incidents
+
+`POST /api/incidents` returns `201` with the stored incident:
+
+```json
+{
+  "id": 12,
+  "citizenId": 3,
+  "lat": 24.713552,
+  "lng": 46.675297,
+  "severity": 4,
+  "description": "Car crash at the intersection",
+  "status": "pending",
+  "effectivePriority": 10.5,
+  "createdAt": "2026-12-21T10:15:30.123Z",
+  "assignedAt": null,
+  "arrivedAt": null,
+  "resolvedAt": null,
+  "assignment": null
+}
+```
+
+- Status values: `pending`, `assigned`, `arrived`, `resolved`.
+- `lat` and `lng` are stored as `DECIMAL(9,6)`, so coordinates are rounded to six decimal places.
+- `assignment` is null until an operator is assigned; otherwise it carries the assignment summary.
+- `GET /api/incidents/mine?status=&page=&limit=` returns `{items, page, limit, total}`, newest first (`reported_at DESC, incident_id DESC`). `limit` is capped at 100.
 
 ## Live updates
 
