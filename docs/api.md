@@ -50,7 +50,7 @@ Admin endpoints exist too; check the backend before using them.
 
 - Status values: `pending`, `assigned`, `arrived`, `resolved`.
 - `lat` and `lng` are stored as `DECIMAL(9,6)`, so coordinates are rounded to six decimal places.
-- `assignment` is null until an operator is assigned; otherwise it carries the assignment summary.
+- `assignment` is null until an operator is assigned; otherwise it carries the assignment summary: `{assignmentId, operatorId, operatorName, status, assignedAt, arrivedAt, resolvedAt}`. Assignment `status` is one of `assigned`, `arrived`, `resolved`; its timestamps mirror the incident-level `assignedAt`/`arrivedAt`/`resolvedAt`.
 - `GET /api/incidents/mine?status=&page=&limit=` returns `{items, page, limit, total}`, newest first (`reported_at DESC, incident_id DESC`). `limit` is capped at 100.
 
 ## Live updates
@@ -58,7 +58,7 @@ Admin endpoints exist too; check the backend before using them.
 STOMP over WebSocket at `/ws` (the mobile app uses `stomp_dart_client`).
 
 - Send `Authorization: Bearer <token>` in the `CONNECT` headers. Avoid `?token=`, since URLs get logged.
-- Events are `{event, timestamp, data}`.
+- Events are `{event, timestamp, data}`. For `incident:status_updated`, `data` is the full incident object (same shape as `GET /api/incidents/{id}`), so clients can apply it directly and refetch over REST after reconnects.
 - Operator: `/topic/operator.{userId}` (`assignment:created`). Citizen: `/topic/citizen.{userId}` or `/topic/incident.{id}` (`incident:status_updated`).
 - Operators may send location to `/app/operator.location`; REST is the primary route.
 - After reconnecting, resubscribe and refetch over REST, since events are not replayed. Disconnect on logout.

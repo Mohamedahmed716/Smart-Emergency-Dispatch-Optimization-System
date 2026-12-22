@@ -18,6 +18,7 @@ import 'package:smart_dispatch_mobile/features/citizen/data/incident_providers.d
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_page.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/features/auth/presentation/providers/current_user_provider.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/repositories/incident_repository.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/routes/citizen_routes.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/severity_picker.dart';
@@ -74,12 +75,15 @@ Future<void> _pumpScreen(
   Locale locale = const Locale('en'),
   double textScale = 1,
 }) async {
+  when(() => incidents.watchStatusUpdates(any()))
+      .thenAnswer((_) => const Stream.empty());
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
         locationRepositoryProvider.overrideWithValue(location),
         incidentRepositoryProvider.overrideWithValue(incidents),
+        currentUserIdProvider.overrideWith((ref) => 3),
         mapTileProviderProvider.overrideWithValue(FakeTileProvider()),
       ],
       child: MaterialApp.router(
@@ -499,6 +503,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('citizen-home-screen')), findsOneWidget);
+  });
+
+  testWidgets('View status opens the newly reported incident detail', (
+    tester,
+  ) async {
+    _stubReady(location);
+    final reported = _incident(id: 31, status: IncidentStatus.assigned);
+    _stubReport(incidents, () async => reported);
+    when(() => incidents.getById(31)).thenAnswer((_) async => reported);
+
+    await _pumpScreen(tester, location: location, incidents: incidents);
+    await _fillForm(tester);
+    await _tapSubmit(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('report-success')), findsOneWidget);
+    await _ensureAndTap(
+      tester,
+      find.byKey(const Key('report-success-view-status')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('incident-detail-screen')), findsOneWidget);
+    expect(find.text('Incident #31'), findsOneWidget);
+    expect(find.text('Assigned'), findsOneWidget);
+    verify(() => incidents.getById(31)).called(1);
   });
 
   testWidgets('blocks resubmission while timed-out delivery is unverified', (

@@ -29,15 +29,28 @@ class IncidentRemoteDataSource {
     return IncidentDto.fromJson(data);
   }
 
-  Future<IncidentPageDto> getMine({int page = 1, int limit = 20}) async {
+  Future<IncidentPageDto> getMine({
+    int page = 1,
+    int limit = 20,
+    String? status,
+  }) async {
     final response = await _dio.get<Map<String, Object?>>(
       '/api/incidents/mine',
-      queryParameters: {'page': page, 'limit': limit},
+      queryParameters: {'page': page, 'limit': limit, 'status': ?status},
     );
     final data = response.data;
     if (data == null) {
       throw const FormatException('Empty response from /api/incidents/mine');
     }
     return IncidentPageDto.fromJson(data);
+  }
+
+  Future<IncidentDto> getById(int id) async {
+    final response = await _dio.get<Map<String, Object?>>('/api/incidents/$id');
+    final data = response.data;
+    if (data == null) {
+      throw FormatException('Empty response from /api/incidents/$id');
+    }
+    return IncidentDto.fromJson(data);
   }
 }

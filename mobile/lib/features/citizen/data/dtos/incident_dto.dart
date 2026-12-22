@@ -1,8 +1,9 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/domain/severity.dart';
+import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_assignment_summary_dto.dart';
+import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_status_parser.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
 
 part 'generated/incident_dto.freezed.dart';
 part 'generated/incident_dto.g.dart';
@@ -19,6 +20,10 @@ abstract class IncidentDto with _$IncidentDto {
     required String description,
     required String status,
     required DateTime createdAt,
+    DateTime? assignedAt,
+    DateTime? arrivedAt,
+    DateTime? resolvedAt,
+    IncidentAssignmentSummaryDto? assignment,
   }) = _IncidentDto;
 
   factory IncidentDto.fromJson(Map<String, Object?> json) =>
@@ -30,17 +35,12 @@ abstract class IncidentDto with _$IncidentDto {
     severity: Severity(severity),
     description: description,
     status:
-        _parseStatus(status) ??
+        parseIncidentStatus(status) ??
         (throw FormatException('Unknown incident status: $status')),
     createdAt: createdAt.toLocal(),
+    assignedAt: assignedAt?.toLocal(),
+    arrivedAt: arrivedAt?.toLocal(),
+    resolvedAt: resolvedAt?.toLocal(),
+    assignment: assignment?.toEntity(),
   );
 }
-
-/// Keeps the backend's status strings in the data layer.
-IncidentStatus? _parseStatus(String value) => switch (value) {
-  'pending' => IncidentStatus.pending,
-  'assigned' => IncidentStatus.assigned,
-  'arrived' => IncidentStatus.arrived,
-  'resolved' => IncidentStatus.resolved,
-  _ => null,
-};

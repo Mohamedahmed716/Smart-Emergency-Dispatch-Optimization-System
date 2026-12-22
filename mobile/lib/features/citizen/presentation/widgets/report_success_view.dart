@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/incident_status_label.dart';
+import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/incident_status_chip.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 /// Confirmation shown after the server accepted the report.
@@ -10,10 +10,12 @@ class ReportSuccessView extends StatelessWidget {
     super.key,
     required this.incident,
     required this.onDone,
+    this.onViewStatus,
   });
 
   final Incident incident;
   final VoidCallback onDone;
+  final VoidCallback? onViewStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -58,22 +60,39 @@ class ReportSuccessView extends StatelessWidget {
                         style: theme.textTheme.labelMedium,
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      Chip(
+                      IncidentStatusChip(
                         key: const Key('report-success-status'),
-                        label: Text(incidentStatusLabel(incident.status, l10n)),
+                        status: incident.status,
                       ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
+              if (onViewStatus != null) ...[
+                SizedBox(
+                  height: AppSpacing.touchTarget,
+                  child: FilledButton(
+                    key: const Key('report-success-view-status'),
+                    onPressed: onViewStatus,
+                    child: Text(l10n.reportViewStatusAction),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               SizedBox(
                 height: AppSpacing.touchTarget,
-                child: FilledButton(
-                  key: const Key('report-success-done'),
-                  onPressed: onDone,
-                  child: Text(l10n.reportSuccessDoneAction),
-                ),
+                child: onViewStatus != null
+                    ? OutlinedButton(
+                        key: const Key('report-success-done'),
+                        onPressed: onDone,
+                        child: Text(l10n.reportSuccessDoneAction),
+                      )
+                    : FilledButton(
+                        key: const Key('report-success-done'),
+                        onPressed: onDone,
+                        child: Text(l10n.reportSuccessDoneAction),
+                      ),
               ),
             ],
           ),

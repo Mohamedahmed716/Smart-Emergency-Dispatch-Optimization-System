@@ -4,11 +4,15 @@ import 'package:mocktail/mocktail.dart';
 import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/domain/severity.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
+import 'package:smart_dispatch_mobile/features/citizen/data/data_sources/incident_realtime_data_source.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/data_sources/incident_remote_data_source.dart';
+import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_assignment_summary_dto.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_dto.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_page_dto.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/repositories/incident_repository_impl.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+
+import '../../../core/realtime/fake_realtime_client.dart';
 
 class MockIncidentRemoteDataSource extends Mock
     implements IncidentRemoteDataSource {}
@@ -28,6 +32,13 @@ IncidentDto _dto({
   description: 'Car crash',
   status: status,
   createdAt: DateTime.utc(2026, 12, 21, 10, 15, 30),
+);
+
+const _assignment = IncidentAssignmentSummaryDto(
+  assignmentId: 7,
+  operatorId: 4,
+  operatorName: 'Sara',
+  status: 'arrived',
 );
 
 DioException _httpError(
@@ -51,6 +62,7 @@ DioException _httpError(
 
 void main() {
   late MockIncidentRemoteDataSource remote;
+  late FakeRealtimeClient realtime;
   late IncidentRepositoryImpl repository;
 
   setUpAll(() {
@@ -60,7 +72,12 @@ void main() {
 
   setUp(() {
     remote = MockIncidentRemoteDataSource();
-    repository = IncidentRepositoryImpl(remote);
+    realtime = FakeRealtimeClient();
+    repository = IncidentRepositoryImpl(
+      remote,
+      IncidentRealtimeDataSource(realtime),
+    );
+    addTearDown(realtime.dispose);
   });
 
   group('report', () {
@@ -257,7 +274,9 @@ void main() {
 
   group('getMine', () {
     test('forwards paging and maps every incident', () async {
-      when(() => remote.getMine(page: 2, limit: 5)).thenAnswer(
+      when(
+        () => remote.getMine(page: 2, limit: 5, status: any(named: 'status')),
+      ).thenAnswer(
         (_) async => IncidentPageDto(
           items: [
             _dto(id: 12),
@@ -279,7 +298,9 @@ void main() {
     });
 
     test('uses the default page and limit', () async {
-      when(() => remote.getMine(page: 1, limit: 20)).thenAnswer(
+      when(
+        () => remote.getMine(page: 1, limit: 20, status: any(named: 'status')),
+      ).thenAnswer(
         (_) async =>
             const IncidentPageDto(items: [], page: 1, limit: 20, total: 0),
       );
@@ -287,11 +308,15 @@ void main() {
       final page = await repository.getMine();
 
       expect(page.items, isEmpty);
-      verify(() => remote.getMine(page: 1, limit: 20)).called(1);
+      verify(
+        () => remote.getMine(page: 1, limit: 20, status: any(named: 'status')),
+      ).called(1);
     });
 
     test('maps malformed responses to a serialization failure', () async {
-      when(() => remote.getMine(page: 1, limit: 5)).thenAnswer(
+      when(
+        () => remote.getMine(page: 1, limit: 5, status: any(named: 'status')),
+      ).thenAnswer(
         (_) async => IncidentPageDto(
           items: [_dto(status: 'unknown')],
           page: 1,
@@ -307,7 +332,9 @@ void main() {
     });
 
     test('maps server failures', () async {
-      when(() => remote.getMine(page: 1, limit: 5)).thenAnswer(
+      when(
+        () => remote.getMine(page: 1, limit: 5, status: any(named: 'status')),
+      ).thenAnswer(
         (_) async =>
             throw _httpError(500, 'INTERNAL', path: '/api/incidents/mine'),
       );
@@ -315,6 +342,92 @@ void main() {
       await expectLater(
         repository.getMine(page: 1, limit: 5),
         throwsA(isA<ServerFailure>()),
+      );
+    });
+
+    test('forwards the status filter to the backend', () async {
+      when(() => remote.getMine(page: 1, limit: 20, status: 'pending'))
+          .thenAnswer(
+            (_) async =>
+                const IncidentPageDto(items: [], page: 1, limit: 20, total: 0),
+          );
+
+      await repository.getMine(status: IncidentStatus.pending);
+
+      verify(() => remote.getMine(page: 1, limit: 20, status: 'pending'))
+          .called(1);
+    });
+  });
+
+  group('getById', () {
+    test('maps the incident including its assignment', () async {
+      final dto = IncidentDto(
+        id: 12,
+        lat: 24.713552,
+        lng: 46.675297,
+        severity: 4,
+        description: 'Car crash',
+        status: 'arrived',
+        createdAt: DateTime.utc(2026, 12, 21, 10, 15, 30),
+        assignedAt: DateTime.utc(2026, 12, 21, 10, 16),
+        assignment: _assignment,
+      );
+      when(() => remote.getById(12)).thenAnswer((_) async => dto);
+
+      final incident = await repository.getById(12);
+
+      expect(incident.status, IncidentStatus.arrived);
+      expect(incident.assignedAt, DateTime.utc(2026, 12, 21, 10, 16).toLocal());
+      expect(incident.assignment, isNotNull);
+      expect(incident.assignment!.operatorName, 'Sara');
+      expect(incident.assignment!.status, IncidentStatus.arrived);
+      verify(() => remote.getById(12)).called(1);
+    });
+
+    test('maps 404 and 403 to failures', () async {
+      when(() => remote.getById(12))
+          .thenAnswer((_) async => throw _httpError(404, 'INCIDENT_NOT_FOUND'));
+      await expectLater(
+        repository.getById(12),
+        throwsA(isA<NotFoundFailure>()),
+      );
+
+      when(() => remote.getById(12))
+          .thenAnswer((_) async => throw _httpError(403, 'INCIDENT_FORBIDDEN'));
+      await expectLater(
+        repository.getById(12),
+        throwsA(isA<ForbiddenFailure>()),
+      );
+    });
+
+    test('maps malformed responses to a serialization failure', () async {
+      when(() => remote.getById(12))
+          .thenAnswer((_) async => _dto(status: 'unknown'));
+      await expectLater(
+        repository.getById(12),
+        throwsA(isA<SerializationFailure>()),
+      );
+
+      when(() => remote.getById(12)).thenAnswer(
+        (_) async => IncidentDto(
+          id: 12,
+          lat: 24.713552,
+          lng: 46.675297,
+          severity: 4,
+          description: 'Car crash',
+          status: 'assigned',
+          createdAt: DateTime.utc(2026),
+          assignment: const IncidentAssignmentSummaryDto(
+            assignmentId: 7,
+            operatorId: 4,
+            operatorName: 'Sara',
+            status: 'dispatched',
+          ),
+        ),
+      );
+      await expectLater(
+        repository.getById(12),
+        throwsA(isA<SerializationFailure>()),
       );
     });
   });

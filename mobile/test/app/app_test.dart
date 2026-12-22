@@ -10,10 +10,15 @@ import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/repositories/auth_repository.dart';
+import 'package:smart_dispatch_mobile/features/citizen/data/incident_providers.dart';
+import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_page.dart';
+import 'package:smart_dispatch_mobile/features/citizen/domain/repositories/incident_repository.dart';
 
 import '../core/realtime/fake_realtime_client.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
+
+class MockIncidentRepository extends Mock implements IncidentRepository {}
 
 class FakeTokenStore implements TokenStore {
   String? value;
@@ -64,16 +69,35 @@ void main() {
   ) async {
     when(() => repository.restoreSession())
         .thenAnswer((_) async => _user(UserRole.citizen));
+    final incidents = MockIncidentRepository();
+    when(
+      () => incidents.getMine(
+        page: any(named: 'page'),
+        limit: any(named: 'limit'),
+        status: any(named: 'status'),
+      ),
+    ).thenAnswer(
+      (_) async => const IncidentPage(items: [], page: 1, limit: 20, total: 0),
+    );
+    when(() => incidents.watchMyStatusUpdates(any()))
+        .thenAnswer((_) => const Stream.empty());
+    final fakeClient = FakeRealtimeClient();
+    addTearDown(fakeClient.dispose);
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repository),
+          incidentRepositoryProvider.overrideWithValue(incidents),
+          realtimeClientProvider.overrideWithValue(fakeClient),
+        ],
         child: const MainApp(),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('citizen-home-screen')), findsOneWidget);
+    expect(find.byKey(const Key('citizen-home-empty')), findsOneWidget);
   });
 
   testWidgets('restores an operator session into the operator home', (

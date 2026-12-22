@@ -61,7 +61,7 @@ void main() {
     expect(tiles.tileProvider, isA<FakeTileProvider>());
     expect(
       tiles.tileProvider.headers['User-Agent'],
-      'flutter_map (smart_dispatch_mobile)',
+      'flutter_map (com.dispatch.smart_dispatch_mobile)',
     );
   });
 

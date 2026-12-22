@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/core/domain/severity.dart';
 import 'package:smart_dispatch_mobile/core/error/failure_messages.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
+import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/my_incidents_controller.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/report_incident_controller.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/report_location_controller.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/report_location_state.dart';
@@ -100,7 +101,17 @@ class _ReportIncidentScreenState extends ConsumerState<ReportIncidentScreen> {
         child: submitState is ReportSubmitted
             ? ReportSuccessView(
                 incident: submitState.incident,
-                onDone: () => const CitizenHomeRoute().go(context),
+                onViewStatus: () {
+                  ref.invalidate(myIncidentsProvider(null));
+                  unawaited(
+                    IncidentDetailRoute(id: submitState.incident.id)
+                        .push<Object?>(context),
+                  );
+                },
+                onDone: () {
+                  ref.invalidate(myIncidentsProvider(null));
+                  const CitizenHomeRoute().go(context);
+                },
               )
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.lg),

@@ -83,6 +83,48 @@ void main() {
       expect(dto.toEntity, throwsFormatException);
     });
 
+    test('parses lifecycle timestamps and the assignment summary', () {
+      final json = _json(status: 'arrived')
+        ..['assignedAt'] = '2026-12-21T10:16:00Z'
+        ..['arrivedAt'] = '2026-12-21T10:25:00Z'
+        ..['resolvedAt'] = null
+        ..['assignment'] = {
+          'assignmentId': 7,
+          'operatorId': 4,
+          'operatorName': 'Sara',
+          'status': 'arrived',
+          'assignedAt': '2026-12-21T10:16:00Z',
+          'arrivedAt': '2026-12-21T10:25:00Z',
+          'resolvedAt': null,
+        };
+
+      final incident = IncidentDto.fromJson(json).toEntity();
+
+      expect(incident.assignedAt, DateTime.utc(2026, 12, 21, 10, 16).toLocal());
+      expect(incident.arrivedAt, DateTime.utc(2026, 12, 21, 10, 25).toLocal());
+      expect(incident.resolvedAt, isNull);
+      final assignment = incident.assignment!;
+      expect(assignment.assignmentId, 7);
+      expect(assignment.operatorId, 4);
+      expect(assignment.operatorName, 'Sara');
+      expect(assignment.status, IncidentStatus.arrived);
+      expect(assignment.assignedAt, incident.assignedAt);
+      expect(assignment.arrivedAt, incident.arrivedAt);
+      expect(assignment.resolvedAt, isNull);
+    });
+
+    test('rejects an unknown assignment status', () {
+      final json = _json(status: 'assigned')
+        ..['assignment'] = {
+          'assignmentId': 7,
+          'operatorId': 4,
+          'operatorName': 'Sara',
+          'status': 'dispatched',
+        };
+
+      expect(IncidentDto.fromJson(json).toEntity, throwsFormatException);
+    });
+
     test('rejects severity values outside 1-5', () {
       for (final value in [0, 6, -1]) {
         final dto = IncidentDto.fromJson(_json(severity: value));

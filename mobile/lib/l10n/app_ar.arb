@@ -370,5 +370,93 @@
   "incidentStatusResolved": "تم الحل",
   "@incidentStatusResolved": {
     "description": "Localized label for the resolved incident status."
+  },
+  "myIncidentsTitle": "بلاغاتي",
+  "@myIncidentsTitle": {
+    "description": "Title of the citizen home screen listing the citizen's incidents."
+  },
+  "myIncidentsFilterAll": "الكل",
+  "@myIncidentsFilterAll": {
+    "description": "Filter chip showing incidents of every status."
+  },
+  "myIncidentsFilteredEmpty": "لا توجد بلاغات بهذه الحالة بعد.",
+  "@myIncidentsFilteredEmpty": {
+    "description": "Empty state of the incident list when a status filter matches nothing."
+  },
+  "myIncidentsClearFilterAction": "عرض الكل",
+  "@myIncidentsClearFilterAction": {
+    "description": "Action clearing the status filter back to showing all incidents."
+  },
+  "incidentDetailTitle": "البلاغ رقم {id}",
+  "@incidentDetailTitle": {
+    "description": "Title of the incident detail screen.",
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentDetailCreatedLabel": "تم الإبلاغ",
+  "@incidentDetailCreatedLabel": {
+    "description": "Label for the time the citizen reported the incident."
+  },
+  "incidentDetailAssignedAtLabel": "تم الإسناد في",
+  "@incidentDetailAssignedAtLabel": {
+    "description": "Label for the time an operator was assigned."
+  },
+  "incidentDetailArrivedAtLabel": "وصل في",
+  "@incidentDetailArrivedAtLabel": {
+    "description": "Label for the time the operator arrived."
+  },
+  "incidentDetailResolvedAtLabel": "تم الحل في",
+  "@incidentDetailResolvedAtLabel": {
+    "description": "Label for the time the incident was resolved."
+  },
+  "assignedUnitTitle": "الوحدة المسندة",
+  "@assignedUnitTitle": {
+    "description": "Heading of the card showing the assigned operator."
+  },
+  "incidentLocationMapSemantics": "خريطة تعرض موقع البلاغ",
+  "@incidentLocationMapSemantics": {
+    "description": "Screen-reader label for the incident location map."
+  },
+  "incidentTimeJustNow": "الآن",
+  "@incidentTimeJustNow": {
+    "description": "Relative time shown for an incident reported moments ago."
+  },
+  "incidentTimeMinutes": "{count, plural, =1{قبل دقيقة} =2{قبل دقيقتين} few{قبل {count} دقائق} many{قبل {count} دقيقة} other{قبل {count} دقيقة}}",
+  "@incidentTimeMinutes": {
+    "description": "Relative time shown for incidents reported minutes ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentTimeHours": "{count, plural, =1{قبل ساعة} =2{قبل ساعتين} few{قبل {count} ساعات} many{قبل {count} ساعة} other{قبل {count} ساعة}}",
+  "@incidentTimeHours": {
+    "description": "Relative time shown for incidents reported hours ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentTimeDays": "{count, plural, =1{قبل يوم} =2{قبل يومين} few{قبل {count} أيام} many{قبل {count} يومًا} other{قبل {count} يوم}}",
+  "@incidentTimeDays": {
+    "description": "Relative time shown for incidents reported days ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportViewStatusAction": "عرض الحالة",
+  "@reportViewStatusAction": {
+    "description": "Button on the report success view opening the new incident's detail screen."
+  },
+  "myIncidentsLoadMoreAction": "عرض المزيد",
+  "@myIncidentsLoadMoreAction": {
+    "description": "Button at the end of the incident list loading the next page."
   }
 }

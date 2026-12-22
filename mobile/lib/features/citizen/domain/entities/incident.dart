@@ -1,5 +1,6 @@
 import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/domain/severity.dart';
+import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_assignment_summary.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
 
 final class Incident {
@@ -10,6 +11,10 @@ final class Incident {
     required this.description,
     required this.status,
     required this.createdAt,
+    this.assignedAt,
+    this.arrivedAt,
+    this.resolvedAt,
+    this.assignment,
   });
 
   final int id;
@@ -18,6 +23,10 @@ final class Incident {
   final String description;
   final IncidentStatus status;
   final DateTime createdAt;
+  final DateTime? assignedAt;
+  final DateTime? arrivedAt;
+  final DateTime? resolvedAt;
+  final IncidentAssignmentSummary? assignment;
 
   @override
   bool operator ==(Object other) =>
@@ -28,9 +37,23 @@ final class Incident {
           severity == other.severity &&
           description == other.description &&
           status == other.status &&
-          createdAt == other.createdAt;
+          createdAt == other.createdAt &&
+          assignedAt == other.assignedAt &&
+          arrivedAt == other.arrivedAt &&
+          resolvedAt == other.resolvedAt &&
+          assignment == other.assignment;
 
   @override
-  int get hashCode =>
-      Object.hash(id, location, severity, description, status, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    location,
+    severity,
+    description,
+    status,
+    createdAt,
+    assignedAt,
+    arrivedAt,
+    resolvedAt,
+    assignment,
+  );
 }

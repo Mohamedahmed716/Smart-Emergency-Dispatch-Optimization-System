@@ -152,4 +152,39 @@ void main() {
 
     await expectLater(source.getMine(), throwsFormatException);
   });
+
+  test('sends the status filter only when one is given', () async {
+    adapter.respond = (_) =>
+        _json({'items': <Object?>[], 'page': 1, 'limit': 20, 'total': 0});
+
+    await source.getMine(status: 'assigned');
+
+    expect(adapter.lastRequest!.queryParameters, {
+      'page': 1,
+      'limit': 20,
+      'status': 'assigned',
+    });
+
+    await source.getMine();
+
+    expect(adapter.lastRequest!.queryParameters, {'page': 1, 'limit': 20});
+  });
+
+  test('GETs one incident by id and parses it', () async {
+    adapter.respond = (_) => _json(_incidentJson(id: 42));
+
+    final dto = await source.getById(42);
+
+    final request = adapter.lastRequest!;
+    expect(request.method, 'GET');
+    expect(request.uri.path, '/api/incidents/42');
+    expect(dto.id, 42);
+    expect(dto.assignment, isNull);
+  });
+
+  test('rejects an empty getById response body', () async {
+    adapter.respond = (_) => _json(null);
+
+    await expectLater(source.getById(42), throwsFormatException);
+  });
 }

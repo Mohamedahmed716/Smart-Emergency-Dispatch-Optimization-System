@@ -388,5 +388,93 @@
   "incidentStatusResolved": "Resolved",
   "@incidentStatusResolved": {
     "description": "Localized label for the resolved incident status."
+  },
+  "myIncidentsTitle": "My incidents",
+  "@myIncidentsTitle": {
+    "description": "Title of the citizen home screen listing the citizen's incidents."
+  },
+  "myIncidentsFilterAll": "All",
+  "@myIncidentsFilterAll": {
+    "description": "Filter chip showing incidents of every status."
+  },
+  "myIncidentsFilteredEmpty": "No incidents with this status yet.",
+  "@myIncidentsFilteredEmpty": {
+    "description": "Empty state of the incident list when a status filter matches nothing."
+  },
+  "myIncidentsClearFilterAction": "Show all",
+  "@myIncidentsClearFilterAction": {
+    "description": "Action clearing the status filter back to showing all incidents."
+  },
+  "incidentDetailTitle": "Incident #{id}",
+  "@incidentDetailTitle": {
+    "description": "Title of the incident detail screen.",
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentDetailCreatedLabel": "Reported",
+  "@incidentDetailCreatedLabel": {
+    "description": "Label for the time the citizen reported the incident."
+  },
+  "incidentDetailAssignedAtLabel": "Assigned",
+  "@incidentDetailAssignedAtLabel": {
+    "description": "Label for the time an operator was assigned."
+  },
+  "incidentDetailArrivedAtLabel": "Arrived",
+  "@incidentDetailArrivedAtLabel": {
+    "description": "Label for the time the operator arrived."
+  },
+  "incidentDetailResolvedAtLabel": "Resolved",
+  "@incidentDetailResolvedAtLabel": {
+    "description": "Label for the time the incident was resolved."
+  },
+  "assignedUnitTitle": "Assigned unit",
+  "@assignedUnitTitle": {
+    "description": "Heading of the card showing the assigned operator."
+  },
+  "incidentLocationMapSemantics": "Map showing the incident location",
+  "@incidentLocationMapSemantics": {
+    "description": "Screen-reader label for the incident location map."
+  },
+  "incidentTimeJustNow": "Just now",
+  "@incidentTimeJustNow": {
+    "description": "Relative time shown for an incident reported moments ago."
+  },
+  "incidentTimeMinutes": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@incidentTimeMinutes": {
+    "description": "Relative time shown for incidents reported minutes ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentTimeHours": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@incidentTimeHours": {
+    "description": "Relative time shown for incidents reported hours ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentTimeDays": "{count, plural, =1{1 day ago} other{{count} days ago}}",
+  "@incidentTimeDays": {
+    "description": "Relative time shown for incidents reported days ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportViewStatusAction": "View status",
+  "@reportViewStatusAction": {
+    "description": "Button on the report success view opening the new incident's detail screen."
+  },
+  "myIncidentsLoadMoreAction": "Load more",
+  "@myIncidentsLoadMoreAction": {
+    "description": "Button at the end of the incident list loading the next page."
   }
 }

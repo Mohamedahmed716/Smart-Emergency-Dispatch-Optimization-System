@@ -8,11 +8,15 @@ class FakeRealtimeClient implements RealtimeClient {
   final _statusController =
       StreamController<RealtimeConnectionStatus>.broadcast();
   final _reconnectedController = StreamController<void>.broadcast();
+  final Map<String, List<StreamController<RealtimeEvent>>> _eventControllers =
+      {};
 
   String? lastToken;
   int connectCalls = 0;
   int disconnectCalls = 0;
   final List<String> subscribedDestinations = [];
+
+  int activeSubscriptions = 0;
 
   @override
   Stream<RealtimeConnectionStatus> get status => _statusController.stream;
@@ -36,7 +40,16 @@ class FakeRealtimeClient implements RealtimeClient {
   @override
   Stream<RealtimeEvent> subscribe(String destination) {
     subscribedDestinations.add(destination);
-    return const Stream<RealtimeEvent>.empty();
+    late final StreamController<RealtimeEvent> controller;
+    controller = StreamController<RealtimeEvent>(
+      onListen: () => activeSubscriptions++,
+      onCancel: () {
+        activeSubscriptions--;
+        _eventControllers[destination]?.remove(controller);
+      },
+    );
+    (_eventControllers[destination] ??= []).add(controller);
+    return controller.stream;
   }
 
   @override
@@ -45,6 +58,14 @@ class FakeRealtimeClient implements RealtimeClient {
     String? body,
     Map<String, String>? headers,
   }) {}
+
+  void emitEvent(String destination, RealtimeEvent event) {
+    final controllers = _eventControllers[destination];
+    if (controllers == null) return;
+    for (final controller in [...controllers]) {
+      if (!controller.isClosed) controller.add(event);
+    }
+  }
 
   void emitStatus(RealtimeConnectionStatus value) =>
       _statusController.add(value);

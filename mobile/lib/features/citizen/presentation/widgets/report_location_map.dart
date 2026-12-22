@@ -45,7 +45,7 @@ class ReportLocationMap extends StatelessWidget {
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'smart_dispatch_mobile',
+                userAgentPackageName: 'com.dispatch.smart_dispatch_mobile',
                 tileProvider: tileProvider,
               ),
               CircleLayer(
