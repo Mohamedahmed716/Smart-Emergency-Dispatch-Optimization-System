@@ -310,6 +310,67 @@ void main() {
     });
   });
 
+  group('watchPosition', () {
+    test('streams fixes mapped to domain values', () async {
+      when(() => source.watchPosition()).thenAnswer(
+        (_) => Stream.fromIterable([_position(), _position(latitude: 24.8)]),
+      );
+
+      final fixes = await repository.watchPosition().toList();
+
+      expect(fixes, [
+        LocationFix(
+          point: GeoPoint(latitude: 24.713552, longitude: 46.675297),
+          accuracyInMeters: 12.5,
+        ),
+        LocationFix(
+          point: GeoPoint(latitude: 24.8, longitude: 46.675297),
+          accuracyInMeters: 12.5,
+        ),
+      ]);
+    });
+
+    test('maps a disabled service error from the stream', () async {
+      when(() => source.watchPosition()).thenAnswer(
+        (_) => Stream<Position>.error(const LocationServiceDisabledException()),
+      );
+
+      await expectLater(
+        repository.watchPosition().toList(),
+        throwsA(isA<LocationServiceDisabledFailure>()),
+      );
+    });
+
+    test('maps a permission denied error, rechecking permanence', () async {
+      when(() => source.checkPermission())
+          .thenAnswer((_) async => LocationPermission.deniedForever);
+      when(() => source.watchPosition()).thenAnswer(
+        (_) => Stream<Position>.error(const PermissionDeniedException(null)),
+      );
+
+      await expectLater(
+        repository.watchPosition().toList(),
+        throwsA(
+          isA<LocationPermissionDeniedFailure>().having(
+            (failure) => failure.permanently,
+            'permanently',
+            isTrue,
+          ),
+        ),
+      );
+    });
+
+    test('wraps out-of-range streamed coordinates', () async {
+      when(() => source.watchPosition())
+          .thenAnswer((_) => Stream<Position>.value(_position(latitude: 91)));
+
+      await expectLater(
+        repository.watchPosition().toList(),
+        throwsA(isA<UnexpectedFailure>()),
+      );
+    });
+  });
+
   group('settings', () {
     test('opens app and location settings through the source', () async {
       when(() => source.openAppSettings()).thenAnswer((_) async => true);

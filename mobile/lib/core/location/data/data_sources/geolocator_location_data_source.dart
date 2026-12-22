@@ -23,6 +23,14 @@ class GeolocatorLocationDataSource {
   Future<LocationPermission> requestPermission() =>
       Geolocator.requestPermission();
 
+  /// Raw position stream at high accuracy with no distance filtering.
+  Stream<Position> watchPosition() => Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 0,
+    ),
+  );
+
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
 
   Future<bool> openLocationSettings() => Geolocator.openLocationSettings();

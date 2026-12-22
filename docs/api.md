@@ -26,6 +26,36 @@ Spring Boot backend, REST under `/api`.
 
 Admin endpoints exist too; check the backend before using them.
 
+### Operators
+
+`GET /api/operators/me`, `PATCH /api/operators/me/status` and
+`PATCH /api/operators/me/location` are operator-only.
+
+- `GET /api/operators/me` returns the operator:
+
+```json
+{
+  "userId": 7,
+  "name": "Sam Operator",
+  "email": "sam@example.com",
+  "status": "available",
+  "lat": 24.713552,
+  "lng": 46.675297,
+  "updatedAt": null,
+  "activeAssignmentId": null,
+  "activeIncidentId": null
+}
+```
+
+- Status values: `off_duty`, `available`, `on_mission`. `lat`/`lng` are null
+  until the first location update; `activeAssignmentId`/`activeIncidentId`
+  are set only while on a mission. `updatedAt` may be null.
+- `PATCH /api/operators/me/status` takes `{"status": "available" | "off_duty"}`
+  and returns the updated operator. It returns 409 `OPERATOR_BUSY` while the
+  operator has an active assignment.
+- `PATCH /api/operators/me/location` takes `{"lat": ..., "lng": ...}` and
+  returns 204 with no body.
+
 ### Incidents
 
 `POST /api/incidents` returns `201` with the stored incident:

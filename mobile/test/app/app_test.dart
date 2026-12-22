@@ -13,12 +13,31 @@ import 'package:smart_dispatch_mobile/features/auth/domain/repositories/auth_rep
 import 'package:smart_dispatch_mobile/features/citizen/data/incident_providers.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_page.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/repositories/incident_repository.dart';
+import 'package:smart_dispatch_mobile/features/operator/data/operator_providers.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator_status.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/repositories/operator_repository.dart';
 
 import '../core/realtime/fake_realtime_client.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
 class MockIncidentRepository extends Mock implements IncidentRepository {}
+
+class MockOperatorRepository extends Mock implements OperatorRepository {}
+
+MockOperatorRepository _stubOperatorHome() {
+  final operators = MockOperatorRepository();
+  when(() => operators.getMe()).thenAnswer(
+    (_) async => const Operator(
+      id: 1,
+      name: 'Test',
+      email: 'test@example.com',
+      status: OperatorStatus.offDuty,
+    ),
+  );
+  return operators;
+}
 
 class FakeTokenStore implements TokenStore {
   String? value;
@@ -108,13 +127,17 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repository),
+          operatorRepositoryProvider.overrideWithValue(_stubOperatorHome()),
+        ],
         child: const MainApp(),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('operator-home-screen')), findsOneWidget);
+    expect(find.byKey(const Key('operator-duty-card')), findsOneWidget);
   });
 
   testWidgets('offers retry when the backend cannot be reached', (
@@ -150,6 +173,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(repository),
           tokenStoreProvider.overrideWithValue(tokenStore),
           realtimeClientProvider.overrideWithValue(fakeClient),
+          operatorRepositoryProvider.overrideWithValue(_stubOperatorHome()),
         ],
         child: const MainApp(),
       ),

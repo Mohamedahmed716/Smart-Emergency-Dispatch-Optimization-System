@@ -43,6 +43,50 @@
   "@operatorHomeEmpty": {
     "description": "Empty state of the operator home screen."
   },
+  "operatorDutyStatusAvailable": "متاح",
+  "@operatorDutyStatusAvailable": {
+    "description": "Duty status label when the operator is available for dispatch."
+  },
+  "operatorDutyStatusOffDuty": "خارج الخدمة",
+  "@operatorDutyStatusOffDuty": {
+    "description": "Duty status label when the operator is off duty."
+  },
+  "operatorDutyStatusOnMission": "في مهمة",
+  "@operatorDutyStatusOnMission": {
+    "description": "Duty status label when the operator is assigned to an incident."
+  },
+  "operatorGoOnDutyAction": "بدء الخدمة",
+  "@operatorGoOnDutyAction": {
+    "description": "Label of the switch that puts the operator on duty."
+  },
+  "operatorGoOffDutyAction": "إنهاء الخدمة",
+  "@operatorGoOffDutyAction": {
+    "description": "Label of the switch that takes the operator off duty."
+  },
+  "operatorDutyHint": "يُشارك موقعك مع مركز الإرسال أثناء الخدمة، فقط أثناء فتح التطبيق.",
+  "@operatorDutyHint": {
+    "description": "Explains that location is published while on duty in the foreground."
+  },
+  "operatorConnectionLive": "مباشر",
+  "@operatorConnectionLive": {
+    "description": "Connection indicator when realtime is connected."
+  },
+  "operatorConnectionReconnecting": "جارٍ إعادة الاتصال…",
+  "@operatorConnectionReconnecting": {
+    "description": "Connection indicator while realtime is connecting or reconnecting."
+  },
+  "operatorConnectionDisconnected": "غير متصل",
+  "@operatorConnectionDisconnected": {
+    "description": "Connection indicator when realtime is disconnected."
+  },
+  "operatorBusyConflict": "لا يمكنك تغيير حالة الخدمة أثناء مشاركتك في مهمة.",
+  "@operatorBusyConflict": {
+    "description": "Shown when duty change is rejected because the operator is on a mission."
+  },
+  "operatorLocationNotSending": "لا تصل تحديثات الموقع إلى مركز الإرسال حاليًا.",
+  "@operatorLocationNotSending": {
+    "description": "Subtle banner shown after repeated location publishing failures."
+  },
   "unsupportedRoleTitle": "الحساب غير مدعوم",
   "@unsupportedRoleTitle": {
     "description": "Title shown when the signed-in role has no mobile screens."

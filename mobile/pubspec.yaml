@@ -27,6 +27,7 @@ dependencies:
   shared_preferences: ^2.5.6
   skeletonizer: ^3.0.0
   stomp_dart_client: ^3.0.1
+  wakelock_plus: ^1.8.0
 
 dev_dependencies:
   flutter_test:

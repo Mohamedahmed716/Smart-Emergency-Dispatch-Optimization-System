@@ -43,6 +43,50 @@
   "@operatorHomeEmpty": {
     "description": "Empty state of the operator home screen."
   },
+  "operatorDutyStatusAvailable": "Available",
+  "@operatorDutyStatusAvailable": {
+    "description": "Duty status label when the operator is available for dispatch."
+  },
+  "operatorDutyStatusOffDuty": "Off duty",
+  "@operatorDutyStatusOffDuty": {
+    "description": "Duty status label when the operator is off duty."
+  },
+  "operatorDutyStatusOnMission": "On a mission",
+  "@operatorDutyStatusOnMission": {
+    "description": "Duty status label when the operator is assigned to an incident."
+  },
+  "operatorGoOnDutyAction": "Go on duty",
+  "@operatorGoOnDutyAction": {
+    "description": "Label of the switch that puts the operator on duty."
+  },
+  "operatorGoOffDutyAction": "Go off duty",
+  "@operatorGoOffDutyAction": {
+    "description": "Label of the switch that takes the operator off duty."
+  },
+  "operatorDutyHint": "Your location is shared with dispatch while you are on duty, only while the app is open.",
+  "@operatorDutyHint": {
+    "description": "Explains that location is published while on duty in the foreground."
+  },
+  "operatorConnectionLive": "Live",
+  "@operatorConnectionLive": {
+    "description": "Connection indicator when realtime is connected."
+  },
+  "operatorConnectionReconnecting": "Reconnecting…",
+  "@operatorConnectionReconnecting": {
+    "description": "Connection indicator while realtime is connecting or reconnecting."
+  },
+  "operatorConnectionDisconnected": "Not connected",
+  "@operatorConnectionDisconnected": {
+    "description": "Connection indicator when realtime is disconnected."
+  },
+  "operatorBusyConflict": "You cannot change duty while you are on a mission.",
+  "@operatorBusyConflict": {
+    "description": "Shown when duty change is rejected because the operator is on a mission."
+  },
+  "operatorLocationNotSending": "Location updates are not reaching dispatch right now.",
+  "@operatorLocationNotSending": {
+    "description": "Subtle banner shown after repeated location publishing failures."
+  },
   "unsupportedRoleTitle": "Account not supported",
   "@unsupportedRoleTitle": {
     "description": "Title shown when the signed-in role has no mobile screens."

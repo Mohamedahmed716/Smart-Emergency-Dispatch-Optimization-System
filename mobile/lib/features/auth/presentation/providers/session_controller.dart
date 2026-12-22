@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/core/network/session_expiry_signal.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_session_signal.dart';
 import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.dart';
@@ -74,6 +75,7 @@ class SessionController extends _$SessionController {
       return false;
     }
     state = SessionState.signedIn(user);
+    ref.read(realtimeSessionSignalProvider.notifier).setUserId(user.id);
     return true;
   }
 
@@ -81,6 +83,7 @@ class SessionController extends _$SessionController {
   Future<void> signOut() {
     final repo = ref.read(authRepositoryProvider);
     _generation++;
+    ref.read(realtimeSessionSignalProvider.notifier).setUserId(null);
     if (ref.mounted && state is! SessionSignedOut) {
       state = const SessionState.signedOut();
     }
@@ -92,6 +95,7 @@ class SessionController extends _$SessionController {
   Future<void> expire() {
     final repo = ref.read(authRepositoryProvider);
     _generation++;
+    ref.read(realtimeSessionSignalProvider.notifier).setUserId(null);
     if (ref.mounted && state is! SessionSignedOut) {
       state = const SessionState.signedOut();
     }

@@ -15,6 +15,10 @@ abstract interface class LocationRepository {
   /// or no fix arrives in time.
   Future<LocationFix> getCurrentLocation();
 
+  /// Streams fixes while the caller listens. Errors are emitted as
+  /// location failures; the stream is not cancelled on error.
+  Stream<LocationFix> watchPosition();
+
   Future<bool> openAppSettings();
 
   Future<bool> openLocationSettings();

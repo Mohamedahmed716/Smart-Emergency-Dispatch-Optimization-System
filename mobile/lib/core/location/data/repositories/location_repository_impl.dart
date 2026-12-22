@@ -109,6 +109,50 @@ final class LocationRepositoryImpl implements LocationRepository {
   }
 
   @override
+  Stream<LocationFix> watchPosition() async* {
+    try {
+      await for (final position in _source.watchPosition()) {
+        try {
+          yield LocationFix(
+            point: GeoPoint(
+              latitude: position.latitude,
+              longitude: position.longitude,
+            ),
+            accuracyInMeters: position.accuracy,
+          );
+        } on FormatException catch (error, stackTrace) {
+          Error.throwWithStackTrace(
+            UnexpectedFailure(cause: error, stackTrace: stackTrace),
+            stackTrace,
+          );
+        }
+      }
+    } on Failure {
+      rethrow;
+    } on LocationServiceDisabledException catch (error, stackTrace) {
+      Error.throwWithStackTrace(
+        LocationServiceDisabledFailure(cause: error, stackTrace: stackTrace),
+        stackTrace,
+      );
+    } on PermissionDeniedException catch (error, stackTrace) {
+      final permanent = await _isPermanentlyDenied();
+      Error.throwWithStackTrace(
+        LocationPermissionDeniedFailure(
+          permanently: permanent,
+          cause: error,
+          stackTrace: stackTrace,
+        ),
+        stackTrace,
+      );
+    } catch (error, stackTrace) {
+      Error.throwWithStackTrace(
+        UnexpectedFailure(cause: error, stackTrace: stackTrace),
+        stackTrace,
+      );
+    }
+  }
+
+  @override
   Future<bool> openAppSettings() async {
     try {
       return await _source.openAppSettings();
