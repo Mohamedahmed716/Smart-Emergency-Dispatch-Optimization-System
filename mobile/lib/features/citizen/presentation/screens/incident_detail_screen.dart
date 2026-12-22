@@ -9,7 +9,7 @@ import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/incident_detail_controller.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/incident_location_map.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/incident_status_chip.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/severity_badge.dart';
+import 'package:smart_dispatch_mobile/core/widgets/severity_badge.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 /// One incident with its lifecycle, location and assigned unit.

@@ -9,7 +9,7 @@ import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/incident_providers.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_page.dart';
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/repositories/incident_repository.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/report_incident_controller.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/report_submit_state.dart';

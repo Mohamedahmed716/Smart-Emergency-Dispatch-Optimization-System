@@ -3,7 +3,7 @@ import 'package:smart_dispatch_mobile/core/domain/severity.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_radii.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_severity.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/severity_label.dart';
+import 'package:smart_dispatch_mobile/core/widgets/severity_label.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 /// Five-level severity choice with tone colours, icons and accessible labels.

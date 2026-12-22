@@ -2,7 +2,7 @@ import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/domain/severity.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_page.dart';
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 
 abstract interface class IncidentRepository {
   /// Files a report and returns the incident as the server stored it.

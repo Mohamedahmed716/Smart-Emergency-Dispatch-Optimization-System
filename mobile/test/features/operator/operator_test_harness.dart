@@ -12,17 +12,29 @@ import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.da
 import 'package:smart_dispatch_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/session_controller.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/session_state.dart';
+import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/severity.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/repositories/screen_wakelock.dart';
 import 'package:smart_dispatch_mobile/features/operator/data/operator_providers.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/assignment.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/assignment_status.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/mission_incident.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator_status.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/repositories/assignment_repository.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/repositories/operator_repository.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/repositories/routing_repository.dart';
 
 import '../../core/realtime/fake_realtime_client.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 
 class MockOperatorRepository extends Mock implements OperatorRepository {}
+
+class MockAssignmentRepository extends Mock implements AssignmentRepository {}
+
+class MockRoutingRepository extends Mock implements RoutingRepository {}
 
 class MockLocationRepository extends Mock implements LocationRepository {}
 
@@ -65,6 +77,29 @@ User operatorUser({int id = 7}) => User(
   createdAt: DateTime.utc(2026),
 );
 
+final GeoPoint testIncidentPoint = GeoPoint(
+  latitude: 24.723552,
+  longitude: 46.675297,
+);
+
+Assignment testAssignment({int id = 11, AssignmentStatus? status}) =>
+    Assignment(
+      id: id,
+      incidentId: 12,
+      operatorId: 7,
+      operatorName: 'Sam Operator',
+      status: status ?? AssignmentStatus.assigned,
+      assignedAt: DateTime.utc(2026, 12, 21, 10, 16),
+      incident: MissionIncident(
+        id: 12,
+        location: testIncidentPoint,
+        severity: Severity(4),
+        description: 'Car crash at the intersection',
+        status: IncidentStatus.assigned,
+        createdAt: DateTime.utc(2026, 12, 21, 10, 15, 30),
+      ),
+    );
+
 Operator testOperator({
   OperatorStatus status = OperatorStatus.offDuty,
   int id = 7,
@@ -84,6 +119,8 @@ class OperatorTestHarness {
     required this.container,
     required this.auth,
     required this.operators,
+    required this.assignments,
+    required this.routing,
     required this.locations,
     required this.wakelock,
     required this.realtime,
@@ -93,6 +130,8 @@ class OperatorTestHarness {
   final ProviderContainer container;
   final MockAuthRepository auth;
   final MockOperatorRepository operators;
+  final MockAssignmentRepository assignments;
+  final MockRoutingRepository routing;
   final MockLocationRepository locations;
   final FakeWakelockDataSource wakelock;
   final FakeRealtimeClient realtime;
@@ -131,6 +170,8 @@ class OperatorTestHarness {
 OperatorTestHarness createOperatorHarness({bool signedIn = true}) {
   final auth = MockAuthRepository();
   final operators = MockOperatorRepository();
+  final assignments = MockAssignmentRepository();
+  final routing = MockRoutingRepository();
   final locations = MockLocationRepository();
   final wakelock = FakeWakelockDataSource();
   final realtime = FakeRealtimeClient();
@@ -147,6 +188,8 @@ OperatorTestHarness createOperatorHarness({bool signedIn = true}) {
       authRepositoryProvider.overrideWithValue(auth),
       tokenStoreProvider.overrideWithValue(tokenStore),
       operatorRepositoryProvider.overrideWithValue(operators),
+      assignmentRepositoryProvider.overrideWithValue(assignments),
+      routingRepositoryProvider.overrideWithValue(routing),
       locationRepositoryProvider.overrideWithValue(locations),
       wakelockDataSourceProvider.overrideWithValue(wakelock),
       realtimeClientProvider.overrideWithValue(realtime),
@@ -154,10 +197,17 @@ OperatorTestHarness createOperatorHarness({bool signedIn = true}) {
   );
   container.listen(sessionControllerProvider, (_, _) {});
 
+  when(() => operators.getMe()).thenAnswer((_) async => testOperator());
+  when(() => assignments.getActive()).thenAnswer((_) async => null);
+  when(() => assignments.watchAssignmentCreated(any()))
+      .thenAnswer((_) => Stream<Assignment>.empty());
+
   return OperatorTestHarness(
     container: container,
     auth: auth,
     operators: operators,
+    assignments: assignments,
+    routing: routing,
     locations: locations,
     wakelock: wakelock,
     realtime: realtime,

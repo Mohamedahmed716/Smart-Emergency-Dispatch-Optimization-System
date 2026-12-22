@@ -4,7 +4,7 @@ import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/relative_time.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/incident_status_chip.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/severity_badge.dart';
+import 'package:smart_dispatch_mobile/core/widgets/severity_badge.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 /// One row in the citizen's incident list.

@@ -17,6 +17,8 @@ Position _position({
   double latitude = 24.713552,
   double longitude = 46.675297,
   double accuracy = 12.5,
+  double heading = 0,
+  double speed = 0,
 }) => Position(
   latitude: latitude,
   longitude: longitude,
@@ -24,9 +26,9 @@ Position _position({
   accuracy: accuracy,
   altitude: 0,
   altitudeAccuracy: 0,
-  heading: 0,
+  heading: heading,
   headingAccuracy: 0,
-  speed: 0,
+  speed: speed,
   speedAccuracy: 0,
 );
 
@@ -359,6 +361,230 @@ void main() {
         ),
       );
     });
+
+    test(
+      'shares one source stream between listeners until the last cancels',
+      () async {
+        final sourceController = StreamController<Position>();
+        addTearDown(sourceController.close);
+        var sourceCalls = 0;
+        when(() => source.watchPosition()).thenAnswer((_) {
+          sourceCalls++;
+          return sourceController.stream;
+        });
+
+        final first = <LocationFix>[];
+        final second = <LocationFix>[];
+        final firstSub = repository.watchPosition().listen(first.add);
+        final secondSub = repository.watchPosition().listen(second.add);
+        await pumpEventQueue();
+
+        sourceController.add(_position());
+        await pumpEventQueue();
+        expect(first, hasLength(1));
+        expect(second, hasLength(1));
+        expect(sourceCalls, 1);
+
+        await firstSub.cancel();
+        await pumpEventQueue();
+        sourceController.add(_position(latitude: 24.8));
+        await pumpEventQueue();
+
+        expect(first, hasLength(1));
+        expect(second, hasLength(2));
+        expect(sourceCalls, 1);
+
+        await secondSub.cancel();
+        await pumpEventQueue();
+      },
+    );
+
+    test('carries the device heading while moving', () async {
+      when(() => source.watchPosition()).thenAnswer(
+        (_) => Stream<Position>.value(_position(heading: 90, speed: 3)),
+      );
+
+      final fixes = await repository.watchPosition().toList();
+
+      expect(fixes.single.headingDegrees, 90);
+    });
+
+    test('drops the heading while stationary or invalid', () async {
+      when(() => source.watchPosition()).thenAnswer(
+        (_) => Stream.fromIterable([
+          _position(heading: 90, speed: 0),
+          _position(heading: -1, speed: 3),
+        ]),
+      );
+
+      final fixes = await repository.watchPosition().toList();
+
+      expect(fixes.map((fix) => fix.headingDegrees), [null, null]);
+    });
+
+    test(
+      'maps a synchronous stream creation failure to a stream error',
+      () async {
+        when(() => source.watchPosition())
+            .thenThrow(StateError('no platform stream'));
+
+        await expectLater(
+          repository.watchPosition().toList(),
+          throwsA(isA<UnexpectedFailure>()),
+        );
+      },
+    );
+
+    test(
+      'recovers a long-lived listener after a synchronous creation failure',
+      () async {
+        final sourceController = StreamController<Position>();
+        addTearDown(sourceController.close);
+        var sourceCalls = 0;
+        when(() => source.watchPosition()).thenAnswer((_) {
+          sourceCalls++;
+          if (sourceCalls == 1) throw StateError('not ready yet');
+          return sourceController.stream;
+        });
+
+        final retrying = LocationRepositoryImpl(
+          source,
+          streamRetryDelay: Duration.zero,
+        );
+        final fixes = <LocationFix>[];
+        final errors = <Object>[];
+        final subscription = retrying.watchPosition().listen(
+          fixes.add,
+          onError: errors.add,
+          cancelOnError: false,
+        );
+        addTearDown(subscription.cancel);
+
+        // The original listener stays attached (cancelOnError: false)
+        // and must still receive fixes once creation succeeds.
+        for (var i = 0; i < 50 && sourceCalls < 2; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        sourceController.add(_position());
+        await pumpEventQueue();
+
+        expect(errors.whereType<UnexpectedFailure>(), hasLength(1));
+        expect(fixes, hasLength(1));
+      },
+    );
+
+    test(
+      'does not retry after the last listener cancels following a sync failure',
+      () async {
+        final sourceController = StreamController<Position>();
+        addTearDown(sourceController.close);
+        var sourceCalls = 0;
+        when(() => source.watchPosition()).thenAnswer((_) {
+          sourceCalls++;
+          if (sourceCalls == 1) throw StateError('not ready yet');
+          return sourceController.stream;
+        });
+
+        final retrying = LocationRepositoryImpl(
+          source,
+          streamRetryDelay: const Duration(milliseconds: 200),
+        );
+        final errors = <Object>[];
+        final subscription = retrying.watchPosition().listen(
+          (_) {},
+          onError: errors.add,
+          cancelOnError: false,
+        );
+        for (var i = 0; i < 50 && errors.isEmpty; i++) {
+          await pumpEventQueue();
+        }
+        expect(errors.whereType<UnexpectedFailure>(), hasLength(1));
+
+        await subscription.cancel();
+        // Past the retry delay: no retry without listeners, and the
+        // dead controller is forgotten.
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        await pumpEventQueue();
+        expect(sourceCalls, 1);
+
+        // A fresh subscription starts a new platform stream.
+        final fixes = <LocationFix>[];
+        final second = retrying.watchPosition().listen(
+          fixes.add,
+          onError: errors.add,
+          cancelOnError: false,
+        );
+        addTearDown(second.cancel);
+        await pumpEventQueue();
+        sourceController.add(_position());
+        await pumpEventQueue();
+
+        expect(sourceCalls, 2);
+        expect(fixes, hasLength(1));
+      },
+    );
+
+    test(
+      'does not retry after a synchronous blocked failure and recovers fresh',
+      () async {
+        final sourceController = StreamController<Position>();
+        addTearDown(sourceController.close);
+        var sourceCalls = 0;
+        when(() => source.checkPermission())
+            .thenAnswer((_) async => LocationPermission.whileInUse);
+        when(() => source.watchPosition()).thenAnswer((_) {
+          sourceCalls++;
+          if (sourceCalls == 1) {
+            throw const PermissionDeniedException(null);
+          }
+          return sourceController.stream;
+        });
+
+        final retrying = LocationRepositoryImpl(
+          source,
+          streamRetryDelay: const Duration(milliseconds: 20),
+        );
+        final errors = <Object>[];
+        var done = false;
+        final subscription = retrying.watchPosition().listen(
+          (_) {},
+          onError: errors.add,
+          onDone: () => done = true,
+          cancelOnError: false,
+        );
+        for (var i = 0; i < 50 && errors.isEmpty; i++) {
+          await pumpEventQueue();
+        }
+        expect(
+          errors.whereType<LocationPermissionDeniedFailure>(),
+          hasLength(1),
+        );
+
+        // Past the retry delay: blocked failures must not retry, and
+        // the stream shuts down cleanly (done) instead of hanging.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await pumpEventQueue();
+        expect(sourceCalls, 1);
+        expect(done, isTrue);
+        await subscription.cancel();
+
+        // A fresh subscription after the clean shutdown starts a new
+        // platform stream (e.g. after permission is granted).
+        final fixes = <LocationFix>[];
+        final second = retrying.watchPosition().listen(
+          fixes.add,
+          onError: errors.add,
+          cancelOnError: false,
+        );
+        addTearDown(second.cancel);
+        await pumpEventQueue();
+        sourceController.add(_position());
+        await pumpEventQueue();
+
+        expect(sourceCalls, 2);
+        expect(fixes, hasLength(1));
+      },
+    );
 
     test('wraps out-of-range streamed coordinates', () async {
       when(() => source.watchPosition())

@@ -105,6 +105,17 @@ class OperatorLocationSender extends _$OperatorLocationSender {
     _sync();
   }
 
+  /// Permission was just granted in-app. The grant may not produce an
+  /// app resume, so clear the block and restart publishing now
+  /// instead of waiting for [_recheckBlockThenSync]. (Invalidating
+  /// this provider is not enough: the rebuilt notifier keeps its
+  /// blocked state.)
+  void permissionGranted() {
+    _blockedFailure = null;
+    _consecutiveFailures = 0;
+    _sync();
+  }
+
   void _sync() {
     if (!ref.mounted) return;
     final userId = ref.read(currentUserIdProvider);

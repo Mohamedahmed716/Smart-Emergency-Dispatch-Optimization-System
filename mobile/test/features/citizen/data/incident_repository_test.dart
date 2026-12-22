@@ -10,7 +10,7 @@ import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_assign
 import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_dto.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_page_dto.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/repositories/incident_repository_impl.dart';
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 
 import '../../../core/realtime/fake_realtime_client.dart';
 

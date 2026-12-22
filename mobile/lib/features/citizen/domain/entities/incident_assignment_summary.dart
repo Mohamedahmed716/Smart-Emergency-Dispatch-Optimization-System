@@ -1,4 +1,4 @@
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 
 /// The assignment attached to an incident, once an operator is assigned.
 final class IncidentAssignmentSummary {

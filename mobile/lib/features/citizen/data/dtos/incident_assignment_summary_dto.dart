@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:smart_dispatch_mobile/features/citizen/data/dtos/incident_status_parser.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_assignment_summary.dart';
 
 part 'generated/incident_assignment_summary_dto.freezed.dart';

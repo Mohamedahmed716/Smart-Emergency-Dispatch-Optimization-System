@@ -83,6 +83,36 @@ Admin endpoints exist too; check the backend before using them.
 - `assignment` is null until an operator is assigned; otherwise it carries the assignment summary: `{assignmentId, operatorId, operatorName, status, assignedAt, arrivedAt, resolvedAt}`. Assignment `status` is one of `assigned`, `arrived`, `resolved`; its timestamps mirror the incident-level `assignedAt`/`arrivedAt`/`resolvedAt`.
 - `GET /api/incidents/mine?status=&page=&limit=` returns `{items, page, limit, total}`, newest first (`reported_at DESC, incident_id DESC`). `limit` is capped at 100.
 
+### Assignments
+
+`GET /api/assignments/active` returns the operator's active assignment, or 204 with no body when idle. `GET /api/assignments/mine` returns a paged list. Both use this shape:
+
+```json
+{
+  "id": 5,
+  "incidentId": 12,
+  "operatorId": 7,
+  "operatorName": "Sam Operator",
+  "status": "assigned",
+  "assignedAt": "2026-12-21T10:16:00Z",
+  "arrivedAt": null,
+  "resolvedAt": null,
+  "incident": {
+    "id": 12,
+    "citizenId": 3,
+    "lat": 24.713552,
+    "lng": 46.675297,
+    "severity": 4,
+    "description": "Car crash at the intersection",
+    "status": "assigned",
+    "createdAt": "2026-12-21T10:15:30.123Z"
+  }
+}
+```
+
+- Assignment `status` is one of `assigned`, `arrived`, `resolved` (derived from its timestamps). The nested `incident` is a summary: it has no `effectivePriority`, `assignedAt`/`arrivedAt`/`resolvedAt`, or nested `assignment`.
+- The `assignment:created` live event on `/topic/operator.{userId}` carries this same object as its `data`, so clients can apply it directly and refetch over REST after reconnects.
+
 ## Live updates
 
 STOMP over WebSocket at `/ws` (the mobile app uses `stomp_dart_client`).

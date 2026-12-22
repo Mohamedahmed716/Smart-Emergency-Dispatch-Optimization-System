@@ -118,6 +118,21 @@ void main() {
       ),
       (
         state: SessionState.signedIn(_user(UserRole.operator)),
+        location: '/operator/mission',
+        expected: null,
+      ),
+      (
+        state: SessionState.signedIn(_user(UserRole.citizen)),
+        location: '/operator/mission',
+        expected: '/citizen',
+      ),
+      (
+        state: const SessionState.signedOut(),
+        location: '/operator/mission',
+        expected: '/sign-in',
+      ),
+      (
+        state: SessionState.signedIn(_user(UserRole.operator)),
         location: '/citizen/incidents/5',
         expected: '/operator',
       ),

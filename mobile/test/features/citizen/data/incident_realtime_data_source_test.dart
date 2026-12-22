@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_dispatch_mobile/core/realtime/realtime_event.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/data_sources/incident_realtime_data_source.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 
 import '../../../core/realtime/fake_realtime_client.dart';
 

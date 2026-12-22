@@ -1,4 +1,4 @@
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 String incidentStatusLabel(IncidentStatus status, AppLocalizations l10n) =>

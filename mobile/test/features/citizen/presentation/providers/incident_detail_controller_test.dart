@@ -13,7 +13,7 @@ import 'package:smart_dispatch_mobile/features/auth/presentation/providers/curre
 import 'package:smart_dispatch_mobile/features/citizen/data/data_sources/incident_realtime_data_source.dart';
 import 'package:smart_dispatch_mobile/features/citizen/data/incident_providers.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/repositories/incident_repository.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/incident_detail_controller.dart';
 

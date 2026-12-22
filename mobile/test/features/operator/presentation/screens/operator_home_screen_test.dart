@@ -10,17 +10,22 @@ import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/core/location/domain/location_availability.dart';
 import 'package:smart_dispatch_mobile/core/location/domain/location_fix.dart';
 import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
+import 'package:smart_dispatch_mobile/core/map/map_tile_provider.dart';
 import 'package:smart_dispatch_mobile/core/location/data/location_providers.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_event.dart';
 import 'package:smart_dispatch_mobile/core/realtime/realtime_client_provider.dart';
 import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_status.dart';
 import 'package:smart_dispatch_mobile/core/storage/token_store.dart';
 import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
+import 'package:smart_dispatch_mobile/features/operator/data/data_sources/assignment_realtime_data_source.dart';
 import 'package:smart_dispatch_mobile/features/operator/data/operator_providers.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/route_plan.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator_status.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/routes/operator_routes.dart';
 
+import '../../../../helpers/fake_tile_provider.dart';
 import '../../operator_test_harness.dart';
 
 void main() {
@@ -39,6 +44,28 @@ void main() {
     when(() => harness.locations.watchPosition())
         .thenAnswer((_) => fixes.stream);
     when(() => harness.operators.sendLocation(any())).thenAnswer((_) async {});
+    final realtimeSource = AssignmentRealtimeDataSource(harness.realtime);
+    when(() => harness.assignments.watchAssignmentCreated(any()))
+        .thenAnswer((invocation) {
+          final userId = invocation.positionalArguments.single as int;
+          return realtimeSource.assignmentsCreated('/topic/operator.$userId');
+        });
+    when(
+      () => harness.routing.getRoute(
+        from: any(named: 'from'),
+        to: any(named: 'to'),
+      ),
+    ).thenAnswer(
+      (_) async => RoutePlan(
+        points: [
+          GeoPoint(latitude: 24.713552, longitude: 46.675297),
+          testIncidentPoint,
+        ],
+        distanceMeters: 1000,
+        durationSeconds: null,
+        isFallback: true,
+      ),
+    );
   });
 
   tearDown(() async {
@@ -57,6 +84,9 @@ void main() {
           authRepositoryProvider.overrideWithValue(harness.auth),
           tokenStoreProvider.overrideWithValue(harness.tokenStore),
           operatorRepositoryProvider.overrideWithValue(harness.operators),
+          assignmentRepositoryProvider.overrideWithValue(harness.assignments),
+          routingRepositoryProvider.overrideWithValue(harness.routing),
+          mapTileProviderProvider.overrideWithValue(FakeTileProvider()),
           locationRepositoryProvider.overrideWithValue(harness.locations),
           wakelockDataSourceProvider.overrideWithValue(harness.wakelock),
           realtimeClientProvider.overrideWithValue(harness.realtime),
@@ -272,6 +302,81 @@ void main() {
     final sent = verify(() => harness.operators.sendLocation(captureAny()))
         .captured;
     expect(sent, contains(second));
+  });
+
+  testWidgets('shows the active mission card and opens the mission', (
+    tester,
+  ) async {
+    when(() => harness.operators.getMe()).thenAnswer(
+      (_) async => testOperator(
+        status: OperatorStatus.onMission,
+        activeAssignmentId: 11,
+      ),
+    );
+    when(() => harness.assignments.getActive())
+        .thenAnswer((_) async => testAssignment());
+
+    await pumpHome(tester);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(
+      find.byKey(const Key('operator-active-mission-card')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('operator-view-mission-action')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const Key('mission-screen')), findsOneWidget);
+  });
+
+  testWidgets('a live assignment navigates to the mission', (tester) async {
+    when(
+      () => harness.operators.getMe(),
+    ).thenAnswer((_) async => testOperator(status: OperatorStatus.available));
+    when(() => harness.assignments.getActive()).thenAnswer((_) async => null);
+
+    await pumpHome(tester);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('mission-screen')), findsNothing);
+
+    harness.realtime.emitEvent(
+      '/topic/operator.7',
+      RealtimeEvent(
+        name: 'assignment:created',
+        timestamp: DateTime.utc(2026, 12, 21, 10, 16),
+        data: {
+          'id': 11,
+          'incidentId': 12,
+          'operatorId': 7,
+          'operatorName': 'Sam Operator',
+          'status': 'assigned',
+          'assignedAt': '2026-12-21T10:16:00Z',
+          'arrivedAt': null,
+          'resolvedAt': null,
+          'incident': {
+            'id': 12,
+            'citizenId': 3,
+            'lat': 24.723552,
+            'lng': 46.675297,
+            'severity': 4,
+            'description': 'Car crash at the intersection',
+            'status': 'assigned',
+            'createdAt': '2026-12-21T10:15:30.123Z',
+          },
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('mission-screen')), findsOneWidget);
+    expect(
+      find.byKey(
+        const Key('operator-active-mission-card'),
+        skipOffstage: false,
+      ),
+      findsWidgets,
+    );
   });
 
   testWidgets('renders in Arabic RTL', (tester) async {

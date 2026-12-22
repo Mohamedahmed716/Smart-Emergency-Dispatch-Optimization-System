@@ -87,6 +87,83 @@
   "@operatorLocationNotSending": {
     "description": "Subtle banner shown after repeated location publishing failures."
   },
+  "missionTitle": "Mission",
+  "@missionTitle": {
+    "description": "Title of the mission screen."
+  },
+  "missionViewMissionAction": "View mission",
+  "@missionViewMissionAction": {
+    "description": "Button that opens the active mission."
+  },
+  "missionActiveIncident": "Active incident",
+  "@missionActiveIncident": {
+    "description": "Heading of the card shown while an assignment is active."
+  },
+  "missionDistanceAway": "{distance} away",
+  "@missionDistanceAway": {
+    "description": "Remaining distance to the incident, pre-formatted with its unit.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "missionDistanceMeters": "{meters} m",
+  "@missionDistanceMeters": {
+    "description": "Distance in meters, pre-formatted with its unit.",
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "missionDistanceKilometers": "{kilometers} km",
+  "@missionDistanceKilometers": {
+    "description": "Distance in kilometers, pre-formatted with its unit.",
+    "placeholders": {
+      "kilometers": {
+        "type": "String"
+      }
+    }
+  },
+  "missionEta": "About {minutes} min away",
+  "@missionEta": {
+    "description": "Estimated minutes remaining to the incident.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "missionRouteFallbackNote": "Showing a straight-line route.",
+  "@missionRouteFallbackNote": {
+    "description": "Note shown when the straight-line fallback route is drawn."
+  },
+  "missionWaitingForLocation": "Waiting for your location…",
+  "@missionWaitingForLocation": {
+    "description": "Shown on the mission screen before the first location fix."
+  },
+  "missionRecentreAction": "Centre on my location",
+  "@missionRecentreAction": {
+    "description": "Tooltip of the button that centres the mission map on the operator."
+  },
+  "missionOperatorSemantics": "Your unit",
+  "@missionOperatorSemantics": {
+    "description": "Screen-reader label for the operator marker on the mission map."
+  },
+  "missionIncidentSemantics": "Incident, severity {severity}",
+  "@missionIncidentSemantics": {
+    "description": "Screen-reader label for the incident marker on the mission map.",
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "missionRefreshFailed": "Couldn''t refresh the mission. Showing the last known details.",
+  "@missionRefreshFailed": {
+    "description": "Banner shown when a silent mission refresh fails."
+  },
   "unsupportedRoleTitle": "Account not supported",
   "@unsupportedRoleTitle": {
     "description": "Title shown when the signed-in role has no mobile screens."

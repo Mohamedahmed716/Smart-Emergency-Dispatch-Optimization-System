@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_controller.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
@@ -11,8 +12,12 @@ import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
 import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/widgets/sign_out_button.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator_status.dart';
+import 'package:smart_dispatch_mobile/features/operator/presentation/providers/active_assignment_controller.dart';
+import 'package:smart_dispatch_mobile/features/operator/presentation/providers/mission_controller.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/providers/operator_duty_controller.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/providers/operator_location_sender.dart';
+import 'package:smart_dispatch_mobile/features/operator/presentation/routes/operator_routes.dart';
+import 'package:smart_dispatch_mobile/features/operator/presentation/widgets/active_mission_card.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/widgets/operator_location_banners.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/widgets/operator_status_card.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
@@ -30,6 +35,32 @@ class OperatorHomeScreen extends ConsumerWidget {
     final duty = ref.watch(operatorDutyControllerProvider);
     final sender = ref.watch(operatorLocationSenderProvider(_locationPeriod));
     final connection = ref.watch(realtimeConnectionControllerProvider);
+    final activeAssignment = ref.watch(activeAssignmentControllerProvider);
+    final assignment = activeAssignment.value?.assignment;
+
+    // A newly created assignment (or one restored on load/reconnect)
+    // opens the mission at once. Backing out of the mission does not
+    // retrigger this: only an assignment-id transition navigates.
+    ref.listen(activeAssignmentControllerProvider, (previous, next) {
+      final before = previous?.value?.assignment;
+      final after = next.value?.assignment;
+      if (after == null || after.id == before?.id) return;
+      // Only push from home itself: when the app opens directly on
+      // the mission route, this screen still sits underneath it in
+      // the stack and must not push a second copy.
+      final currentPath = GoRouter.of(context)
+          .routerDelegate
+          .currentConfiguration
+          .uri
+          .path;
+      if (currentPath != '/operator') return;
+      // Defer to after the frame: pushing synchronously inside the
+      // provider notification is dropped by go_router.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        unawaited(const MissionRoute().push<Object?>(context));
+      });
+    });
 
     return Scaffold(
       key: const Key('operator-home-screen'),
@@ -76,6 +107,15 @@ class OperatorHomeScreen extends ConsumerWidget {
                             ),
                       ),
                     ),
+                    if (assignment != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      ActiveMissionCard(
+                        assignment: assignment,
+                        onTap: () => unawaited(
+                          const MissionRoute().push<Object?>(context),
+                        ),
+                      ),
+                    ],
                     if (toggleError != null) ...[
                       const SizedBox(height: AppSpacing.md),
                       Text(
@@ -127,7 +167,12 @@ class OperatorHomeScreen extends ConsumerWidget {
       if (!context.mounted) return;
       if (permission == LocationPermissionState.granted) {
         ref.read(operatorDutyControllerProvider.notifier).clearLocationBlock();
-        ref.invalidate(operatorLocationSenderProvider(_locationPeriod));
+        ref
+            .read(operatorLocationSenderProvider(_locationPeriod).notifier)
+            .permissionGranted();
+        ref
+            .read(missionControllerProvider.notifier)
+            .restartLocationSubscription();
       }
     } on Failure catch (failure) {
       if (!context.mounted) return;

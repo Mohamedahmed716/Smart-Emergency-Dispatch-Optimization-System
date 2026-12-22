@@ -7,7 +7,7 @@ import 'package:smart_dispatch_mobile/core/error/failure_messages.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
 import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/widgets/sign_out_button.dart';
-import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/incident_status_label.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/my_incidents_controller.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/routes/citizen_routes.dart';

@@ -87,6 +87,83 @@
   "@operatorLocationNotSending": {
     "description": "Subtle banner shown after repeated location publishing failures."
   },
+  "missionTitle": "المهمة",
+  "@missionTitle": {
+    "description": "Title of the mission screen."
+  },
+  "missionViewMissionAction": "عرض المهمة",
+  "@missionViewMissionAction": {
+    "description": "Button that opens the active mission."
+  },
+  "missionActiveIncident": "حادث نشط",
+  "@missionActiveIncident": {
+    "description": "Heading of the card shown while an assignment is active."
+  },
+  "missionDistanceAway": "على بعد {distance}",
+  "@missionDistanceAway": {
+    "description": "Remaining distance to the incident, pre-formatted with its unit.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "missionDistanceMeters": "{meters} م",
+  "@missionDistanceMeters": {
+    "description": "Distance in meters, pre-formatted with its unit.",
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "missionDistanceKilometers": "{kilometers} كم",
+  "@missionDistanceKilometers": {
+    "description": "Distance in kilometers, pre-formatted with its unit.",
+    "placeholders": {
+      "kilometers": {
+        "type": "String"
+      }
+    }
+  },
+  "missionEta": "على بعد {minutes} دقيقة تقريبًا",
+  "@missionEta": {
+    "description": "Estimated minutes remaining to the incident.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "missionRouteFallbackNote": "يتم عرض خط مستقيم بدلاً من الطريق.",
+  "@missionRouteFallbackNote": {
+    "description": "Note shown when the straight-line fallback route is drawn."
+  },
+  "missionWaitingForLocation": "بانتظار موقعك…",
+  "@missionWaitingForLocation": {
+    "description": "Shown on the mission screen before the first location fix."
+  },
+  "missionRecentreAction": "توسيط موقعي",
+  "@missionRecentreAction": {
+    "description": "Tooltip of the button that centres the mission map on the operator."
+  },
+  "missionOperatorSemantics": "وحدتك",
+  "@missionOperatorSemantics": {
+    "description": "Screen-reader label for the operator marker on the mission map."
+  },
+  "missionIncidentSemantics": "حادث، الخطورة {severity}",
+  "@missionIncidentSemantics": {
+    "description": "Screen-reader label for the incident marker on the mission map.",
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "missionRefreshFailed": "تعذّر تحديث المهمة. يتم عرض آخر التفاصيل المعروفة.",
+  "@missionRefreshFailed": {
+    "description": "Banner shown when a silent mission refresh fails."
+  },
   "unsupportedRoleTitle": "الحساب غير مدعوم",
   "@unsupportedRoleTitle": {
     "description": "Title shown when the signed-in role has no mobile screens."
