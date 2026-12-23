@@ -125,9 +125,7 @@ class Operator:
 
             await self.connect_websocket(session)
 
-            await self.set_initial_location(session)
-
-            await self.go_on_duty(session)
+            await self.restore_state(session)
 
             async with asyncio.TaskGroup() as group:
 
@@ -143,26 +141,51 @@ class Operator:
 
             if self.stomp is not None:
 
-                await self.stomp.close()
+                try:
+
+                    await self.stomp.close()
+
+                except Exception:
+
+                    logger.warning(
+                        "Operator %s: WebSocket cleanup failed",
+                        self.number
+                    )
+
+                finally:
+
+                    self.stomp = None
+    
     async def safe_run(self, session):
 
-        try:
+        while True:
 
-            await self.run(session)
+            try:
 
-        except asyncio.CancelledError:
+                await self.run(session)
 
-            raise
+                return
 
-        except Exception:
+            except asyncio.CancelledError:
 
-            logger.exception(
-                "Operator %s failed",
-                self.number
-            )
+                raise
 
-            raise                
-    
+            except Exception:
+
+                logger.exception(
+                    "Operator %s failed. Reconnecting...",
+                    self.number
+                )
+
+                delay = random.uniform(3, 8)
+
+                logger.info(
+                    "Operator %s retrying in %.2f seconds",
+                    self.number,
+                    delay
+                )
+
+                await asyncio.sleep(delay)
     async def set_initial_location(self, session):
 
         self.current_node = self.road_network.random_node()
@@ -236,8 +259,13 @@ class Operator:
         )
     async def movement_loop(self, session):
 
-        if self.movement is None:
+        if (
+            self.current_assignment is not None
+            and self.current_assignment["status"] == "arrived"
+        ):
+            await self.complete_assignment(session)
 
+        if self.movement is None:
             self.create_patrol_route()
 
         previous_time = time.monotonic()
@@ -259,19 +287,15 @@ class Operator:
 
             distance = self.speed * elapsed
 
-            self.lat, self.lng = self.movement.move(
-                distance
-            )
+            self.lat, self.lng = self.movement.move(distance)
 
             await self.send_location()
 
-            if self.current_assignment is None:
-
-                status = "PATROLLING"
-
-            else:
-
-                status = "ON_MISSION"
+            status = (
+                "PATROLLING"
+                if self.current_assignment is None
+                else "ON_MISSION"
+            )
 
             print(
                 f"Operator {self.number}: "
@@ -300,15 +324,25 @@ class Operator:
 
             if event["event"] == "assignment:created":
 
-                self.current_assignment = event["data"]
+                assignment = event["data"]
 
-                print(
-                    f"Operator {self.number}: "
-                    f"Received assignment "
-                    f"{self.current_assignment['id']}"
+                if (
+                    self.current_assignment is not None
+                    and self.current_assignment["id"] == assignment["id"]
+                ):
+
+                    continue
+
+                self.current_assignment = assignment
+
+                logger.info(
+                    "Operator %s received assignment %s",
+                    self.number,
+                    assignment["id"]
                 )
 
                 self.create_assignment_route()
+   
     def create_assignment_route(self):
 
         incident = self.current_assignment["incident"]
@@ -389,12 +423,18 @@ class Operator:
 
     async def complete_assignment(self, session):
 
-        assignment_id = self.current_assignment["id"]
+        assignment = self.current_assignment
 
-        await self.mark_arrived(
-            session,
-            assignment_id
-        )
+        assignment_id = assignment["id"]
+
+        if assignment["status"] == "assigned":
+
+            await self.mark_arrived(
+                session,
+                assignment_id
+            )
+
+            assignment["status"] = "arrived"
 
         on_scene_time = random.uniform(
             self.simulation["on_scene_time_min_s"],
@@ -416,8 +456,96 @@ class Operator:
             self.current_assignment = None
 
             self.create_patrol_route()
+    async def get_active_assignment(self, session):
 
+        async with session.get(
+            f"{self.base_url}/assignments/active",
+            headers=self.headers
+        ) as response:
 
+            if response.status == 204:
+                return None
+
+            response.raise_for_status()
+
+            return await response.json()
+    async def get_operator_state(self, session):
+
+        async with session.get(
+            f"{self.base_url}/operators/me",
+            headers=self.headers
+        ) as response:
+
+            response.raise_for_status()
+
+            return await response.json()
+    async def restore_state(self, session):
+
+        state = await self.get_operator_state(session)
+
+        if self.movement is None:
+
+            if state["lat"] is None or state["lng"] is None:
+
+                await self.set_initial_location(session)
+
+            else:
+
+                self.lat = float(state["lat"])
+                self.lng = float(state["lng"])
+
+                self.current_node = self.road_network.nearest_node(
+                    self.lat,
+                    self.lng
+                )
+
+                self.lat, self.lng = self.road_network.coordinates(
+                    self.current_node
+                )
+
+        self.current_assignment = await self.get_active_assignment(
+            session
+        )
+
+        if self.current_assignment is not None:
+
+            logger.info(
+                "Operator %s recovered assignment %s (%s)",
+                self.number,
+                self.current_assignment["id"],
+                self.current_assignment["status"]
+            )
+
+            if self.current_assignment["status"] == "assigned":
+
+                self.create_assignment_route()
+
+            return
+
+        if state["status"] == "off_duty":
+
+            try:
+
+                await self.go_on_duty(session)
+
+            except aiohttp.ClientResponseError as error:
+
+                if error.status != 409:
+                    raise
+
+        self.current_assignment = await self.get_active_assignment(
+            session
+        )
+
+        if self.current_assignment is not None:
+
+            if self.current_assignment["status"] == "assigned":
+
+                self.create_assignment_route()
+
+        elif self.movement is None or self.movement.finished:
+
+            self.create_patrol_route()                
 
 
 def parse_args():
