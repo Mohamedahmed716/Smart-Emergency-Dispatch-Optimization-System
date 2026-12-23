@@ -34,32 +34,34 @@ class AppSeverityStyles extends ThemeExtension<AppSeverityStyles> {
     required this.level5,
   });
 
+  // Colours come from the design-system severity tokens; the Material
+  // icons are transitional until every screen uses SeverityIndicator.
   factory AppSeverityStyles.forBrightness(Brightness brightness) {
     final light = brightness == Brightness.light;
     final onFill = light ? _onLightFill : _onDarkFill;
     return AppSeverityStyles(
       level1: SeverityStyle(
-        color: light ? const Color(0xFF256B2A) : const Color(0xFF4A9E7A),
+        color: light ? const Color(0xFF5F6B78) : const Color(0xFFA9B4C2),
         onColor: onFill,
         icon: Icons.arrow_downward,
       ),
       level2: SeverityStyle(
-        color: light ? const Color(0xFF4A7500) : const Color(0xFF7FB239),
+        color: light ? const Color(0xFF6F6435) : const Color(0xFFC9BC6A),
         onColor: onFill,
         icon: Icons.remove,
       ),
       level3: SeverityStyle(
-        color: light ? const Color(0xFF925D00) : const Color(0xFFE0A316),
+        color: light ? const Color(0xFF8A5800) : const Color(0xFFE8B04A),
         onColor: onFill,
         icon: Icons.arrow_upward,
       ),
       level4: SeverityStyle(
-        color: light ? const Color(0xFFB23C00) : const Color(0xFFFF7043),
+        color: light ? const Color(0xFFA8420C) : const Color(0xFFF59A62),
         onColor: onFill,
         icon: Icons.warning_amber,
       ),
       level5: SeverityStyle(
-        color: light ? const Color(0xFFA31515) : const Color(0xFFFF5252),
+        color: light ? const Color(0xFFA81B12) : const Color(0xFFFF8078),
         onColor: onFill,
         icon: Icons.emergency,
       ),
@@ -67,7 +69,7 @@ class AppSeverityStyles extends ThemeExtension<AppSeverityStyles> {
   }
 
   static const Color _onLightFill = Color(0xFFFFFFFF);
-  static const Color _onDarkFill = Color(0xFF101418);
+  static const Color _onDarkFill = Color(0xFF0E141B);
 
   final SeverityStyle level1;
   final SeverityStyle level2;

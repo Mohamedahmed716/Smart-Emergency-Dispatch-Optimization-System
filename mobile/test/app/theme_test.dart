@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/app/theme.dart';
 import 'package:smart_dispatch_mobile/core/domain/severity.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_colors.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_severity.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
 
@@ -25,64 +26,76 @@ double _luminance(Color color) {
 double _contrast(Color a, Color b) {
   final aLuminance = _luminance(a);
   final bLuminance = _luminance(b);
-  final lighter = aLuminance > bLuminance ? aLuminance : bLuminance;
-  final darker = aLuminance > bLuminance ? bLuminance : aLuminance;
+  final lighter = math.max(aLuminance, bLuminance);
+  final darker = math.min(aLuminance, bLuminance);
   return (lighter + 0.05) / (darker + 0.05);
 }
 
 void main() {
   group('AppTheme', () {
-    test('generates contrasting light and dark schemes from the seed', () {
-      final light = AppTheme.colorScheme(Brightness.light);
-      final dark = AppTheme.colorScheme(Brightness.dark);
-
-      expect(light.brightness, Brightness.light);
-      expect(dark.brightness, Brightness.dark);
-      expect(
-        _contrast(light.primary, light.onPrimary),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        _contrast(light.surface, light.onSurface),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        _contrast(dark.primary, dark.onPrimary),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        _contrast(dark.surface, dark.onSurface),
-        greaterThanOrEqualTo(4.5),
-      );
+    test('maps the light scheme from the Penpot tokens', () {
+      final theme = AppTheme.light();
+      expect(theme.scaffoldBackgroundColor, const Color(0xFFEEF0F3));
+      expect(theme.colorScheme.primary, const Color(0xFF17457A));
+      expect(theme.colorScheme.onPrimary, const Color(0xFFFFFFFF));
+      expect(theme.colorScheme.surface, const Color(0xFFFFFFFF));
+      expect(theme.colorScheme.onSurface, const Color(0xFF111A24));
+      expect(theme.colorScheme.error, const Color(0xFFA81B12));
     });
 
-    test('uses the derived scheme and full M3 type scale in both themes', () {
+    test('maps the dark scheme from the night tokens', () {
+      final theme = AppTheme.dark();
+      expect(theme.scaffoldBackgroundColor, const Color(0xFF0E141B));
+      expect(theme.colorScheme.primary, const Color(0xFF8CBBF2));
+      expect(theme.colorScheme.onPrimary, const Color(0xFF0E141B));
+      expect(theme.colorScheme.surface, const Color(0xFF18212B));
+      expect(theme.colorScheme.onSurface, const Color(0xFFF1F4F7));
+      expect(theme.colorScheme.error, const Color(0xFFFF8078));
+    });
+
+    test('primary colours keep readable contrast in both themes', () {
       for (final theme in [AppTheme.light(), AppTheme.dark()]) {
-        expect(theme.useMaterial3, isTrue);
-        expect(theme.scaffoldBackgroundColor, theme.colorScheme.surface);
-        expect(theme.textTheme.displayLarge?.fontSize, 57);
-        expect(theme.textTheme.headlineSmall?.fontSize, 24);
-        expect(theme.textTheme.titleMedium?.fontWeight, FontWeight.w500);
-        expect(theme.textTheme.bodyLarge?.fontSize, 16);
-        expect(theme.textTheme.labelSmall?.fontSize, 11);
+        expect(
+          _contrast(theme.colorScheme.primary, theme.colorScheme.onPrimary),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrast(theme.colorScheme.surface, theme.colorScheme.onSurface),
+          greaterThanOrEqualTo(4.5),
+        );
       }
-      expect(AppTypography.textTheme.bodyMedium?.fontSize, 14);
     });
 
-    test('exposes severity colors as a theme extension', () {
-      final light = AppTheme.light();
-      final dark = AppTheme.dark();
+    test('exposes AppColors and AppTextStyles extensions', () {
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        expect(theme.extension<AppColors>(), isNotNull);
+        expect(theme.extension<AppTextStyles>(), isNotNull);
+        expect(theme.extension<AppSeverityStyles>(), isNotNull);
+      }
+      final light = AppTheme.light().extension<AppColors>()!;
+      expect(light.colorForSeverity(Severity(1)), const Color(0xFF5F6B78));
+      expect(light.colorForSeverity(Severity(5)), const Color(0xFFA81B12));
+      final dark = AppTheme.dark().extension<AppColors>()!;
+      expect(dark.colorForSeverity(Severity(3)), const Color(0xFFE8B04A));
+    });
 
-      final lightStyles = light.extension<AppSeverityStyles>();
-      final darkStyles = dark.extension<AppSeverityStyles>();
-
-      expect(lightStyles, isNotNull);
-      expect(darkStyles, isNotNull);
-      expect(lightStyles!.styleFor(Severity(5)).icon, Icons.emergency);
-      expect(
-        lightStyles.styleFor(Severity(5)).color,
-        isNot(darkStyles!.styleFor(Severity(5)).color),
-      );
+    test('text styles carry the Penpot sizes, weights and line heights', () {
+      final styles = AppTextStyles.standard;
+      expect(styles.figure.fontSize, 32);
+      expect(styles.figure.fontWeight, FontWeight.w600);
+      expect(styles.figure.height, 1.35);
+      expect(styles.title.fontSize, 24);
+      expect(styles.heading.fontSize, 18);
+      expect(styles.body.fontSize, 16);
+      expect(styles.body.fontWeight, FontWeight.w400);
+      expect(styles.label.fontSize, 14);
+      expect(styles.meta.fontSize, 13);
+      expect(styles.severity.fontWeight, FontWeight.w700);
+      expect(styles.severity.height, 1.2);
+      expect(styles.titleTight.height, 1.2);
+      expect(styles.figure.fontFamily, 'IBM Plex Sans Arabic');
+      expect(AppTypography.textTheme.displayLarge?.fontSize, 32);
+      expect(AppTypography.textTheme.labelLarge?.fontSize, 14);
     });
   });
 
@@ -105,5 +118,16 @@ void main() {
         }
       });
     }
+
+    test('colours match the Penpot severity tokens', () {
+      final light = AppSeverityStyles.forBrightness(Brightness.light);
+      expect(light.styleFor(Severity(1)).color, const Color(0xFF5F6B78));
+      expect(light.styleFor(Severity(2)).color, const Color(0xFF6F6435));
+      expect(light.styleFor(Severity(3)).color, const Color(0xFF8A5800));
+      expect(light.styleFor(Severity(4)).color, const Color(0xFFA8420C));
+      expect(light.styleFor(Severity(5)).color, const Color(0xFFA81B12));
+      final dark = AppSeverityStyles.forBrightness(Brightness.dark);
+      expect(dark.styleFor(Severity(5)).color, const Color(0xFFFF8078));
+    });
   });
 }

@@ -124,6 +124,26 @@ class ActiveAssignmentController extends _$ActiveAssignmentController {
     }
   }
 
+  /// Marks the active assignment arrived on the server, then refetches
+  /// the active assignment so the UI shows the server's result.
+  /// Throws the repository [Failure] to the caller.
+  Future<void> arrive() async {
+    final assignment = state.value?.assignment;
+    if (assignment == null) return;
+    await ref.read(assignmentRepositoryProvider).arrive(assignment.id);
+    await refresh();
+  }
+
+  /// Marks the active assignment resolved on the server, then refetches
+  /// the active assignment (expected to become null). Throws the
+  /// repository [Failure] to the caller.
+  Future<void> resolve() async {
+    final assignment = state.value?.assignment;
+    if (assignment == null) return;
+    await ref.read(assignmentRepositoryProvider).resolve(assignment.id);
+    await refresh();
+  }
+
   Future<Assignment?> _fetchActive() =>
       ref.read(assignmentRepositoryProvider).getActive();
 

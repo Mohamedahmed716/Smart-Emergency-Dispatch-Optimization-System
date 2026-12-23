@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
@@ -14,12 +14,20 @@ import 'package:smart_dispatch_mobile/core/location/data/location_providers.dart
 import 'package:smart_dispatch_mobile/core/location/domain/location_availability.dart';
 import 'package:smart_dispatch_mobile/core/location/domain/location_fix.dart';
 import 'package:smart_dispatch_mobile/core/map/map_tile_provider.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_controller.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_status.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_colors.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_radii.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_severity.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
-import 'package:smart_dispatch_mobile/core/widgets/severity_badge.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_banner.dart';
+import 'package:smart_dispatch_mobile/core/widgets/severity_indicator.dart';
 import 'package:smart_dispatch_mobile/core/widgets/severity_label.dart';
+import 'package:smart_dispatch_mobile/core/widgets/slide_to_confirm.dart';
 import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/assignment.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/assignment_status.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/mission_route_math.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/mission_state.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/providers/active_assignment_controller.dart';
@@ -30,8 +38,9 @@ import 'package:smart_dispatch_mobile/features/operator/presentation/widgets/ope
 import 'package:smart_dispatch_mobile/features/operator/presentation/widgets/operator_marker_animator.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
-/// Full-screen mission map: the operator moving toward the incident
-/// along the drawn route, with the incident summary in a bottom sheet.
+/// Full-screen mission map (`Operator mission` in Penpot): light map with
+/// the route, and a dark night-token panel docked at the bottom. The
+/// panel slides to confirm arrival, then offers Mark resolved.
 class MissionScreen extends ConsumerStatefulWidget {
   const MissionScreen({super.key});
 
@@ -49,6 +58,7 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
 
   bool _following = true;
   bool _cameraFitted = false;
+  bool _actionBusy = false;
   LocationFix? _lastFix;
 
   @override
@@ -80,11 +90,12 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final colors = context.appColors;
     final active = ref.watch(activeAssignmentControllerProvider);
     final mission = ref.watch(missionControllerProvider);
     final sender = ref.watch(operatorLocationSenderProvider(_locationPeriod));
     final tileProvider = ref.watch(mapTileProviderProvider);
+    final connection = ref.watch(realtimeConnectionControllerProvider);
 
     ref.listen(missionControllerProvider, (_, next) {
       final fix = next.fix;
@@ -119,14 +130,13 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
 
     return Scaffold(
       key: const Key('mission-screen'),
-      appBar: AppBar(title: Text(l10n.missionTitle)),
       body: active.when(
         loading: () => LoadingView(
           skeleton: SizedBox(
             key: const Key('mission-loading'),
             height: double.infinity,
             child: ColoredBox(
-              color: theme.colorScheme.surfaceContainerHighest,
+              color: colors.mapLand,
               child: Center(child: Text(l10n.loading)),
             ),
           ),
@@ -149,6 +159,38 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
               },
             );
           }
+          final topBanners = <Widget>[
+            OperatorLocationBanners(
+              showNotSending: sender.showNotSending,
+              blockedFailure: sender.blockedFailure,
+              onRequestPermission: () => unawaited(_requestPermission(context)),
+              onOpenAppSettings: () => unawaited(
+                _openSettings(
+                  context,
+                  ref.read(locationRepositoryProvider).openAppSettings,
+                ),
+              ),
+              onOpenLocationSettings: () => unawaited(
+                _openSettings(
+                  context,
+                  ref.read(locationRepositoryProvider).openLocationSettings,
+                ),
+              ),
+            ),
+            if (connection == RealtimeConnectionStatus.connecting) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppBanner(
+                variant: AppBannerVariant.reconnecting,
+                message: l10n.operatorConnectionReconnecting,
+              ),
+            ] else if (connection == RealtimeConnectionStatus.disconnected) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppBanner(
+                variant: AppBannerVariant.offline,
+                message: l10n.offlineBanner,
+              ),
+            ],
+          ];
           return Stack(
             children: [
               _MissionMap(
@@ -163,78 +205,48 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
                   if (_following) setState(() => _following = false);
                 },
               ),
-              if (mission.fix == null)
-                Positioned(
-                  top: AppSpacing.md,
-                  left: AppSpacing.md,
-                  right: AppSpacing.md,
-                  child: _NoticeCard(
-                    key: const Key('mission-waiting-location'),
-                    text: l10n.missionWaitingForLocation,
-                  ),
-                ),
-              if (state.refreshFailure != null) ...[
-                Positioned(
-                  top: AppSpacing.md,
-                  left: AppSpacing.md,
-                  right: AppSpacing.md,
-                  child: _NoticeCard(
-                    key: const Key('mission-refresh-failed'),
-                    text: l10n.missionRefreshFailed,
-                  ),
-                ),
-              ],
               Positioned(
-                top: AppSpacing.md,
-                left: AppSpacing.md,
-                right: AppSpacing.md,
-                child: OperatorLocationBanners(
-                  showNotSending: sender.showNotSending,
-                  blockedFailure: sender.blockedFailure,
-                  onRequestPermission: () =>
-                      unawaited(_requestPermission(context)),
-                  onOpenAppSettings: () => unawaited(
-                    _openSettings(
-                      context,
-                      ref.read(locationRepositoryProvider).openAppSettings,
-                    ),
-                  ),
-                  onOpenLocationSettings: () => unawaited(
-                    _openSettings(
-                      context,
-                      ref.read(locationRepositoryProvider).openLocationSettings,
-                    ),
-                  ),
+                top: AppSpacing.lg,
+                left: AppSpacing.lg,
+                right: AppSpacing.lg,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (mission.fix == null)
+                      _NoticeCard(
+                        key: const Key('mission-waiting-location'),
+                        text: l10n.missionWaitingForLocation,
+                      ),
+                    if (state.refreshFailure != null) ...[
+                      if (mission.fix == null)
+                        const SizedBox(height: AppSpacing.md),
+                      _NoticeCard(
+                        key: const Key('mission-refresh-failed'),
+                        text: l10n.missionRefreshFailed,
+                      ),
+                    ],
+                    ...topBanners,
+                  ],
                 ),
               ),
               Positioned(
-                right: AppSpacing.md,
-                bottom: _sheetClearance(context),
-                child: FloatingActionButton(
-                  key: const Key('mission-recentre-button'),
-                  tooltip: l10n.missionRecentreAction,
-                  onPressed: _recentre,
-                  child: const Icon(Icons.my_location),
+                left: AppSpacing.lg,
+                right: AppSpacing.lg,
+                bottom: AppSpacing.lg,
+                child: _MissionPanel(
+                  assignment: assignment,
+                  mission: mission,
+                  busy: _actionBusy,
+                  onArrive: () => unawaited(_arrive()),
+                  onResolve: () => unawaited(_resolve()),
                 ),
-              ),
-              Positioned(
-                left: AppSpacing.md,
-                right: AppSpacing.md,
-                bottom: AppSpacing.md,
-                child: _MissionSheet(assignment: assignment, mission: mission),
               ),
             ],
           );
         },
       ),
     );
-  }
-
-  /// Space above the bottom edge reserved for the sheet, so the
-  /// recenter button sits just above it.
-  double _sheetClearance(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
-    return AppSpacing.md + AppSpacing.xxl * 3 * textScale;
   }
 
   void _maybeFitCamera(MissionState? mission) {
@@ -253,20 +265,33 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
             LatLng(operator.latitude, operator.longitude),
             LatLng(incident.latitude, incident.longitude),
           ]),
-          padding: const EdgeInsets.all(AppSpacing.xxl * 2),
+          padding: const EdgeInsets.all(AppSpacing.xxxl * 2),
         ),
       );
     });
   }
 
-  void _recentre() {
-    setState(() => _following = true);
-    final position = _animator.positionNow();
-    if (position != null) {
-      _mapController.move(
-        LatLng(position.latitude, position.longitude),
-        _mapController.camera.zoom,
-      );
+  Future<void> _arrive() async {
+    if (_actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      await ref.read(activeAssignmentControllerProvider.notifier).arrive();
+    } on Failure catch (failure) {
+      if (mounted) _showFailure(failure);
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
+  }
+
+  Future<void> _resolve() async {
+    if (_actionBusy) return;
+    setState(() => _actionBusy = true);
+    try {
+      await ref.read(activeAssignmentControllerProvider.notifier).resolve();
+    } on Failure catch (failure) {
+      if (mounted) _showFailure(failure);
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
     }
   }
 
@@ -287,7 +312,7 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
       }
     } on Failure catch (failure) {
       if (!context.mounted) return;
-      _showFailure(context, failure);
+      _showFailure(failure);
     }
   }
 
@@ -299,15 +324,129 @@ class _MissionScreenState extends ConsumerState<MissionScreen>
       await open();
     } on Failure catch (failure) {
       if (!context.mounted) return;
-      _showFailure(context, failure);
+      _showFailure(failure);
     }
   }
 
-  void _showFailure(BuildContext context, Failure failure) {
+  void _showFailure(Failure failure) {
     final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(failureMessage(failure, l10n))));
+  }
+}
+
+/// Dark mission panel: night severity indicator, figure distance (or
+/// Arrived), description, and the slide/button action.
+class _MissionPanel extends StatelessWidget {
+  const _MissionPanel({
+    required this.assignment,
+    required this.mission,
+    required this.busy,
+    required this.onArrive,
+    required this.onResolve,
+  });
+
+  final Assignment assignment;
+  final MissionState mission;
+  final bool busy;
+  final VoidCallback onArrive;
+  final VoidCallback onResolve;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final night = AppColors.dark;
+    final theme = Theme.of(context);
+    final incident = assignment.incident;
+    final distance = mission.distanceRemainingMeters;
+    final isFallback = mission.plan?.isFallback ?? false;
+    final arrived = assignment.status == AssignmentStatus.arrived;
+    return Theme(
+      data: theme.copyWith(extensions: [night, AppTextStyles.standard]),
+      child: Builder(
+        builder: (context) {
+          final styles = context.appTextStyles;
+          return Container(
+            key: const Key('mission-bottom-sheet'),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: night.surface,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SeverityIndicator(severity: incident.severity),
+                const SizedBox(height: AppSpacing.md),
+                if (arrived)
+                  Text(
+                    l10n.incidentStatusArrived,
+                    style: styles.figure.copyWith(color: night.ink),
+                  )
+                else if (distance != null)
+                  Text(
+                    _formatDistance(distance, l10n),
+                    key: const Key('mission-distance'),
+                    style: styles.figure.copyWith(color: night.ink),
+                  ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  incident.description,
+                  key: const Key('mission-description'),
+                  style: styles.body.copyWith(color: night.ink2),
+                ),
+                if (isFallback) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    l10n.missionRouteFallbackNote,
+                    key: const Key('mission-fallback-note'),
+                    style: styles.meta.copyWith(color: night.ink2),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                if (arrived)
+                  FilledButton(
+                    key: const Key('mission-resolve-action'),
+                    onPressed: busy ? null : onResolve,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: night.action,
+                      foregroundColor: night.onAction,
+                      minimumSize: const Size.fromHeight(
+                        AppSpacing.controlHeight,
+                      ),
+                      padding: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadii.control),
+                      ),
+                      textStyle: styles.label,
+                    ),
+                    child: Text(l10n.missionMarkResolved),
+                  )
+                else
+                  SlideToConfirm(
+                    key: const Key('mission-arrive-action'),
+                    label: l10n.missionSlideArrive,
+                    enabled: !busy,
+                    onConfirmed: onArrive,
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _formatDistance(double meters, AppLocalizations l10n) {
+    final locale = l10n.localeName;
+    if (meters >= 1000) {
+      final kilometers = NumberFormat('#,##0.0', locale).format(meters / 1000);
+      return l10n.missionDistanceKilometers(kilometers);
+    }
+    final wholeMeters = NumberFormat('#,##0', locale).format(meters.round());
+    return l10n.missionDistanceMeters(wholeMeters);
   }
 }
 
@@ -333,7 +472,7 @@ class _MissionMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = context.appColors;
     final l10n = AppLocalizations.of(context);
     final incident = assignment.incident;
     final incidentPoint = LatLng(
@@ -356,7 +495,7 @@ class _MissionMap extends StatelessWidget {
       options: MapOptions(
         initialCenter: incidentPoint,
         initialZoom: 15.5,
-        backgroundColor: theme.colorScheme.surfaceContainerHighest,
+        backgroundColor: colors.mapLand,
         onPositionChanged: (camera, hasGesture) {
           if (hasGesture) onUserPan();
         },
@@ -374,8 +513,8 @@ class _MissionMap extends StatelessWidget {
                 point: LatLng(fix.point.latitude, fix.point.longitude),
                 radius: fix.accuracyInMeters,
                 useRadiusInMeter: true,
-                color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                borderColor: theme.colorScheme.primary.withValues(alpha: 0.4),
+                color: colors.accuracy,
+                borderColor: colors.accuracyHalo,
                 borderStrokeWidth: 1,
               ),
             ],
@@ -389,7 +528,7 @@ class _MissionMap extends StatelessWidget {
                     LatLng(point.latitude, point.longitude),
                 ],
                 strokeWidth: 4,
-                color: theme.colorScheme.primary,
+                color: colors.action,
               ),
             ],
           ),
@@ -397,9 +536,9 @@ class _MissionMap extends StatelessWidget {
           markers: [
             Marker(
               point: incidentPoint,
-              width: 44,
-              height: 44,
-              alignment: Alignment.topCenter,
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
               child: Semantics(
                 container: true,
                 label: l10n.missionIncidentSemantics(
@@ -407,11 +546,11 @@ class _MissionMap extends StatelessWidget {
                 ),
                 child: Container(
                   key: const Key('mission-incident-marker'),
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: severityStyle.color,
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(AppRadii.control),
                   ),
                   child: Icon(
                     severityStyle.icon,
@@ -424,19 +563,28 @@ class _MissionMap extends StatelessWidget {
             if (operatorPoint != null)
               Marker(
                 point: operatorPoint,
-                width: 48,
-                height: 48,
-                alignment: Alignment.topCenter,
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
                 child: Semantics(
                   container: true,
                   label: l10n.missionOperatorSemantics,
                   child: Transform.rotate(
                     angle: (headingDegrees ?? 0) * math.pi / 180,
-                    child: Icon(
-                      Icons.navigation,
+                    child: Container(
                       key: const Key('mission-operator-marker'),
-                      size: 36,
-                      color: theme.colorScheme.primary,
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: colors.action,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.navigation,
+                        size: 18,
+                        color: colors.onAction,
+                      ),
                     ),
                   ),
                 ),
@@ -446,86 +594,11 @@ class _MissionMap extends StatelessWidget {
         SimpleAttributionLayer.singleLink(
           text: l10n.mapAttributionOpenStreetMap,
           showFlutterMapPrefix: false,
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          foregroundColor: theme.colorScheme.onSurfaceVariant,
+          backgroundColor: colors.mapLand,
+          foregroundColor: colors.ink2,
         ),
       ],
     );
-  }
-}
-
-class _MissionSheet extends StatelessWidget {
-  const _MissionSheet({required this.assignment, required this.mission});
-
-  final Assignment assignment;
-  final MissionState? mission;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final incident = assignment.incident;
-    final distance = mission?.distanceRemainingMeters;
-    final eta = mission?.etaSeconds;
-    final isFallback = mission?.plan?.isFallback ?? false;
-    return Card(
-      key: const Key('mission-bottom-sheet'),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              incident.description,
-              key: const Key('mission-description'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SeverityBadge(severity: incident.severity),
-                if (distance != null)
-                  Text(
-                    l10n.missionDistanceAway(_formatDistance(distance, l10n)),
-                    key: const Key('mission-distance'),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                if (eta != null)
-                  Text(
-                    l10n.missionEta((eta / 60).ceil()),
-                    key: const Key('mission-eta'),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-              ],
-            ),
-            if (isFallback) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                l10n.missionRouteFallbackNote,
-                key: const Key('mission-fallback-note'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatDistance(double meters, AppLocalizations l10n) {
-    final locale = l10n.localeName;
-    if (meters >= 1000) {
-      final kilometers = NumberFormat('#,##0.0', locale).format(meters / 1000);
-      return l10n.missionDistanceKilometers(kilometers);
-    }
-    final wholeMeters = NumberFormat('#,##0', locale).format(meters.round());
-    return l10n.missionDistanceMeters(wholeMeters);
   }
 }
 
@@ -536,13 +609,16 @@ class _NoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Text(text, style: theme.textTheme.bodyMedium),
+    final colors = context.appColors;
+    final styles = context.appTextStyles;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        border: Border.all(color: colors.line),
       ),
+      child: Text(text, style: styles.body.copyWith(color: colors.ink)),
     );
   }
 }

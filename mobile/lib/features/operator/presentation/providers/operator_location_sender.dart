@@ -45,6 +45,7 @@ class OperatorLocationSender extends _$OperatorLocationSender {
   Failure? _blockedFailure;
   LocationFix? _latestFix;
   DateTime? _latestFixAt;
+  DateTime? _lastSentAt;
 
   @override
   OperatorLocationState build(Duration period) {
@@ -188,6 +189,7 @@ class OperatorLocationSender extends _$OperatorLocationSender {
   void _onFix(LocationFix fix) {
     _latestFix = fix;
     _latestFixAt = DateTime.now();
+    if (ref.mounted) state = _snapshot();
     if (_sendOnNextFix) {
       _sendOnNextFix = false;
       unawaited(_sendLatest(_generation));
@@ -230,6 +232,7 @@ class OperatorLocationSender extends _$OperatorLocationSender {
       _inFlight = false;
       if (!ref.mounted || generation != _generation) return;
       _consecutiveFailures = 0;
+      _lastSentAt = DateTime.now();
       state = _snapshot();
     } on Failure catch (failure) {
       _inFlight = false;
@@ -265,5 +268,7 @@ class OperatorLocationSender extends _$OperatorLocationSender {
     isRunning: _running,
     consecutiveFailures: _consecutiveFailures,
     blockedFailure: _blockedFailure,
+    latestPoint: _latestFix?.point,
+    lastSentAt: _lastSentAt,
   );
 }

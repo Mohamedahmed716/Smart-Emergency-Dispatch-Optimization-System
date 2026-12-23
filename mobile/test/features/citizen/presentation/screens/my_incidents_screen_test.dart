@@ -126,7 +126,7 @@ void main() {
             child: child!,
           ),
           routerConfig: GoRouter(
-            initialLocation: '/citizen',
+            initialLocation: '/citizen/incidents',
             routes: [$citizenHomeRoute],
           ),
         ),
@@ -174,9 +174,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('citizen-home-empty')), findsOneWidget);
-    expect(find.text('No incidents to show yet.'), findsOneWidget);
+    expect(find.text('No incidents yet'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('citizen-report-button')));
+    await tester.tap(find.text('Report an incident'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('report-incident-screen')), findsOneWidget);
@@ -214,11 +214,10 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('incident-tile-12')),
-        matching: find.text('Pending'),
+        matching: find.text('Reported'),
       ),
       findsOneWidget,
     );
-    expect(find.text('5 minutes ago'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('incident-tile-12')));
     await tester.pumpAndSettle();
@@ -230,24 +229,24 @@ void main() {
   testWidgets('filtering shows a filtered empty state with clear', (
     tester,
   ) async {
-    when(() => incidents.getMine(page: 1, limit: 20, status: null))
-        .thenAnswer((_) async => _page(1, [_incident()], 1));
-    when(
-      () =>
-          incidents.getMine(page: 1, limit: 20, status: IncidentStatus.pending),
-    ).thenAnswer((_) async => _page(1, const [], 0));
+    stubMine(() async => _page(1, [_incident()], 1));
 
     await pumpScreen(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('incident-tile-12')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('my-incidents-filter-pending')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('my-incidents-filter-bar')),
+        matching: find.text('Resolved'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('No incidents with this status yet.'), findsOneWidget);
     expect(find.byKey(const Key('incident-tile-12')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('my-incidents-clear-filter')));
+    await tester.tap(find.text('Show all'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('incident-tile-12')), findsOneWidget);
@@ -320,7 +319,7 @@ void main() {
 
     expect(
       Directionality.of(
-        tester.element(find.byKey(const Key('citizen-home-screen'))),
+        tester.element(find.byKey(const Key('my-incidents-screen'))),
       ),
       TextDirection.rtl,
     );
@@ -329,7 +328,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a live event updates the tile status', (tester) async {
+  testWidgets('a live event updates the card when resolved', (tester) async {
     stubMine(() async => _page(1, [_incident()], 1));
 
     await pumpScreen(tester);
@@ -337,7 +336,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('incident-tile-12')),
-        matching: find.text('Pending'),
+        matching: find.text('Reported'),
       ),
       findsOneWidget,
     );
@@ -353,7 +352,7 @@ void main() {
           'lng': 46.675297,
           'severity': 4,
           'description': 'Incident 12',
-          'status': 'assigned',
+          'status': 'resolved',
           'createdAt': DateTime.now()
               .subtract(const Duration(minutes: 5))
               .toUtc()
@@ -367,16 +366,9 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('incident-tile-12')),
-        matching: find.text('Assigned'),
+        matching: find.text('Resolved'),
       ),
       findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('incident-tile-12')),
-        matching: find.text('Pending'),
-      ),
-      findsNothing,
     );
   });
 }

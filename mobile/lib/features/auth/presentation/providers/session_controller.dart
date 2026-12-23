@@ -8,6 +8,7 @@ import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/repositories/auth_repository.dart';
+import 'package:smart_dispatch_mobile/features/auth/presentation/providers/session_expired_notice.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/session_state.dart';
 
 part 'generated/session_controller.g.dart';
@@ -70,6 +71,7 @@ class SessionController extends _$SessionController {
   /// can only see the unsupported screen.
   bool completeSignIn(User user) {
     _generation++;
+    ref.read(sessionExpiredNoticeProvider.notifier).clear();
     if (user.role == UserRole.admin) {
       state = const SessionState.unsupportedRole();
       return false;
@@ -83,6 +85,7 @@ class SessionController extends _$SessionController {
   Future<void> signOut() {
     final repo = ref.read(authRepositoryProvider);
     _generation++;
+    ref.read(sessionExpiredNoticeProvider.notifier).clear();
     ref.read(realtimeSessionSignalProvider.notifier).setUserId(null);
     if (ref.mounted && state is! SessionSignedOut) {
       state = const SessionState.signedOut();
@@ -95,6 +98,7 @@ class SessionController extends _$SessionController {
   Future<void> expire() {
     final repo = ref.read(authRepositoryProvider);
     _generation++;
+    ref.read(sessionExpiredNoticeProvider.notifier).markExpired();
     ref.read(realtimeSessionSignalProvider.notifier).setUserId(null);
     if (ref.mounted && state is! SessionSignedOut) {
       state = const SessionState.signedOut();

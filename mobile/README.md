@@ -16,7 +16,7 @@ Keys:
 | Key | Default | Purpose |
 |---|---|---|
 | `API_BASE_URL` | `http://localhost:8080` | Backend base URL. On a real device use the host machine's LAN IP. |
-| `ORS_API_KEY` | empty | OpenRouteService key; routing is added in a later phase. |
+| `ORS_API_KEY` | empty | OpenRouteService key, used for routing. |
 
 Use the same flag when building or running tests that exercise configuration:
 

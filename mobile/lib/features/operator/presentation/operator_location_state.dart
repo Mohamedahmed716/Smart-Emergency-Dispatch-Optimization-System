@@ -1,3 +1,4 @@
+import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 
 /// Snapshot of the foreground location sender.
@@ -6,6 +7,8 @@ final class OperatorLocationState {
     this.isRunning = false,
     this.consecutiveFailures = 0,
     this.blockedFailure,
+    this.latestPoint,
+    this.lastSentAt,
   });
 
   /// Consecutive send failures at which the subtle banner appears.
@@ -17,6 +20,12 @@ final class OperatorLocationState {
   /// Set when location permission/service stopped the sender.
   final Failure? blockedFailure;
 
+  /// Most recent fix point seen by the sender, if any.
+  final GeoPoint? latestPoint;
+
+  /// When a location was last sent successfully, if ever.
+  final DateTime? lastSentAt;
+
   bool get showNotSending =>
       blockedFailure == null && consecutiveFailures >= failureBannerThreshold;
 
@@ -26,9 +35,16 @@ final class OperatorLocationState {
       other is OperatorLocationState &&
           isRunning == other.isRunning &&
           consecutiveFailures == other.consecutiveFailures &&
-          blockedFailure == other.blockedFailure;
+          blockedFailure == other.blockedFailure &&
+          latestPoint == other.latestPoint &&
+          lastSentAt == other.lastSentAt;
 
   @override
-  int get hashCode =>
-      Object.hash(isRunning, consecutiveFailures, blockedFailure);
+  int get hashCode => Object.hash(
+    isRunning,
+    consecutiveFailures,
+    blockedFailure,
+    latestPoint,
+    lastSentAt,
+  );
 }

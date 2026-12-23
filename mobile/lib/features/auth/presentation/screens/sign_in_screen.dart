@@ -4,12 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/core/error/failure_messages.dart';
+import 'package:smart_dispatch_mobile/core/preferences/app_preferences.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_colors.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_banner.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_button.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_text_field.dart';
+import 'package:smart_dispatch_mobile/core/widgets/language_switch.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/auth_submit_result.dart';
+import 'package:smart_dispatch_mobile/features/auth/presentation/providers/session_expired_notice.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/sign_in_controller.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/routes/auth_routes.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
+/// Sign-in screen (`Sign in` in Penpot): language switch, title and
+/// subtitle, email/password fields, inline failure text and submit.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -52,28 +62,30 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.appColors;
+    final styles = context.appTextStyles;
     final state = ref.watch(signInControllerProvider);
     final isLoading = state.isLoading;
-
-    ref.listen(signInControllerProvider, (_, next) {
-      if (next.hasError && !next.isLoading) {
-        final error = next.error;
-        final message = error is Failure
-            ? failureMessage(error, l10n)
-            : l10n.unexpectedFailure;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
-      }
-    });
+    final prefs = ref.watch(appPreferencesProvider);
+    final currentLocale =
+        prefs.locale ??
+        Localizations.maybeLocaleOf(context) ??
+        const Locale('en');
+    final expired = ref.watch(sessionExpiredNoticeProvider);
+    final error = state.hasError && !state.isLoading ? state.error : null;
+    final errorMessage = error == null
+        ? null
+        : error is Failure
+        ? failureMessage(error, l10n)
+        : l10n.unexpectedFailure;
 
     return Scaffold(
       key: const Key('sign-in-screen'),
-      appBar: AppBar(title: Text(l10n.signInTitle)),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
@@ -81,64 +93,89 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextFormField(
-                      key: const Key('sign-in-email-field'),
-                      controller: _emailController,
-                      decoration: InputDecoration(
-                        labelText: l10n.signInEmailLabel,
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: LanguageSwitch(
+                        locale: currentLocale,
+                        onChanged: (locale) => unawaited(
+                          ref
+                              .read(appPreferencesProvider.notifier)
+                              .setLocale(locale),
+                        ),
                       ),
+                    ),
+                    if (expired) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      AppBanner(
+                        variant: AppBannerVariant.sessionExpired,
+                        message: l10n.sessionExpiredBanner,
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      l10n.signInTitle,
+                      style: styles.title.copyWith(color: colors.ink),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      l10n.signInSubtitle,
+                      style: styles.body.copyWith(color: colors.ink2),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      fieldKey: const Key('sign-in-email-field'),
+                      label: l10n.signInEmailLabel,
+                      controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
                       enabled: !isLoading,
                       validator: (value) => _validateEmail(value, l10n),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      key: const Key('sign-in-password-field'),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppPasswordField(
+                      fieldKey: const Key('sign-in-password-field'),
+                      label: l10n.signInPasswordLabel,
                       controller: _passwordController,
-                      decoration: InputDecoration(
-                        labelText: l10n.signInPasswordLabel,
-                      ),
-                      obscureText: true,
+                      enabled: !isLoading,
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.password],
-                      enabled: !isLoading,
                       onFieldSubmitted: (_) => _submit(),
                       validator: (value) => _validatePassword(value, l10n),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    SizedBox(
-                      height: AppSpacing.touchTarget,
-                      child: FilledButton(
-                        key: const Key('sign-in-submit'),
-                        onPressed: isLoading ? null : _submit,
-                        child: isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(l10n.signInSubmit),
+                    if (errorMessage != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        errorMessage,
+                        key: const Key('sign-in-error'),
+                        style: styles.meta.copyWith(color: colors.danger),
                       ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    AppButton(
+                      key: const Key('sign-in-submit'),
+                      label: l10n.signInSubmit,
+                      loading: isLoading,
+                      onPressed: _submit,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.xs,
-                      children: [
-                        Text(l10n.signInNoAccountPrompt),
-                        TextButton(
-                          key: const Key('sign-in-go-to-sign-up'),
-                          onPressed: isLoading
-                              ? null
-                              : () => const SignUpRoute().go(context),
-                          child: Text(l10n.signInSignUpAction),
+                    const SizedBox(height: AppSpacing.lg),
+                    Align(
+                      alignment: Alignment.center,
+                      child: TextButton(
+                        key: const Key('sign-in-go-to-sign-up'),
+                        onPressed: isLoading
+                            ? null
+                            : () => const SignUpRoute().go(context),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          alignment: AlignmentDirectional.center,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: styles.label,
                         ),
-                      ],
+                        child: Text(
+                          '${l10n.signInNoAccountPrompt} ${l10n.signInSignUpAction}',
+                        ),
+                      ),
                     ),
                   ],
                 ),

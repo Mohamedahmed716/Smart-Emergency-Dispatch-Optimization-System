@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:smart_dispatch_mobile/app/debug_gallery_screen.dart';
 import 'package:smart_dispatch_mobile/app/redirect.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/session_controller.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/routes/auth_routes.dart';
@@ -34,6 +36,11 @@ GoRouter appRouter(Ref ref) {
       $unsupportedRoleRoute,
       $citizenHomeRoute,
       $operatorHomeRoute,
+      if (kDebugMode)
+        GoRoute(
+          path: '/dev/gallery',
+          builder: (context, state) => const DebugGalleryScreen(),
+        ),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: Center(child: Text(AppLocalizations.of(context).notFoundFailure)),

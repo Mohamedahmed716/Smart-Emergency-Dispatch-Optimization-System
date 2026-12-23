@@ -1,18 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
-import 'package:smart_dispatch_mobile/core/map/map_tile_provider.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_controller.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_status.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_session_signal.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_colors.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_radii.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_banner.dart';
+import 'package:smart_dispatch_mobile/core/widgets/response_line.dart';
+import 'package:smart_dispatch_mobile/core/widgets/severity_indicator.dart';
 import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/incident_detail_controller.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/incident_location_map.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/incident_status_chip.dart';
-import 'package:smart_dispatch_mobile/core/widgets/severity_badge.dart';
+import 'package:smart_dispatch_mobile/features/citizen/presentation/relative_time.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
-/// One incident with its lifecycle, location and assigned unit.
+/// One incident with its lifecycle and details (`Incident detail` in
+/// Penpot): status card with response line, then a details card with
+/// the severity indicator and description. No map or assigned-unit
+/// card, per the approved design.
 class IncidentDetailScreen extends ConsumerStatefulWidget {
   const IncidentDetailScreen({super.key, required this.id});
 
@@ -35,25 +45,34 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.appColors;
     final incident = ref.watch(incidentDetailProvider(widget.id));
     final notifier = ref.read(incidentDetailProvider(widget.id).notifier);
+    final isSignedInRealtime = ref.watch(realtimeSessionSignalProvider) != null;
+    final realtimeStatus = ref.watch(realtimeConnectionControllerProvider);
+    final isOffline =
+        isSignedInRealtime &&
+        realtimeStatus == RealtimeConnectionStatus.disconnected;
 
     return Scaffold(
       key: const Key('incident-detail-screen'),
-      appBar: AppBar(title: Text(l10n.incidentDetailTitle(widget.id))),
+      appBar: AppBar(
+        title: Text(
+          l10n.incidentDetailTitle(widget.id.toString().padLeft(4, '0')),
+        ),
+      ),
       body: incident.when(
         loading: () => LoadingView(
           skeleton: ListView(
             key: const Key('incident-detail-loading'),
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              Card(
-                child: SizedBox(
-                  height: 160,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Text(l10n.loading),
-                  ),
+              Container(
+                height: 152,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: colors.line),
                 ),
               ),
             ],
@@ -71,47 +90,16 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              Card(
-                key: const Key('incident-detail-card'),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          SeverityBadge(severity: data.severity),
-                          IncidentStatusChip(
-                            key: const Key('incident-detail-status'),
-                            status: data.status,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.reportDescriptionLabel,
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(data.description),
-                    ],
-                  ),
+              if (isOffline) ...[
+                AppBanner(
+                  variant: AppBannerVariant.offline,
+                  message: l10n.offlineBanner,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              IncidentLocationMap(
-                point: data.location,
-                tileProvider: ref.watch(mapTileProviderProvider),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _Timestamps(incident: data),
-              if (data.assignment != null) ...[
                 const SizedBox(height: AppSpacing.lg),
-                _AssignedUnit(incident: data),
               ],
+              _StatusCard(incident: data),
+              const SizedBox(height: AppSpacing.lg),
+              _DetailsCard(incident: data),
             ],
           ),
         ),
@@ -120,86 +108,101 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
   }
 }
 
-class _Timestamps extends StatelessWidget {
-  const _Timestamps({required this.incident});
+/// Status card: headline, subtitle and the response line.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.incident});
 
   final Incident incident;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final rows = <(String, DateTime?)>[
-      (l10n.incidentDetailCreatedLabel, incident.createdAt),
-      (l10n.incidentDetailAssignedAtLabel, incident.assignedAt),
-      (l10n.incidentDetailArrivedAtLabel, incident.arrivedAt),
-      (l10n.incidentDetailResolvedAtLabel, incident.resolvedAt),
-    ];
-    final format = DateFormat.yMMMd(l10n.localeName).add_jm();
-    return Column(
-      key: const Key('incident-detail-timestamps'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (label, at) in rows)
-          if (at != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  Text(format.format(at), style: theme.textTheme.bodyMedium),
-                ],
-              ),
-            ),
-      ],
+    final colors = context.appColors;
+    final styles = context.appTextStyles;
+    final (headline, subtitle) = switch (incident.status) {
+      IncidentStatus.pending => (
+        l10n.citizenWaitingForUnit,
+        l10n.incidentDetailWaitingSubtitle,
+      ),
+      IncidentStatus.assigned => (
+        l10n.incidentDetailAssignedHeadline,
+        l10n.incidentDetailUpdatedAt(
+          relativeIncidentTime(incident.assignedAt ?? incident.createdAt, l10n),
+        ),
+      ),
+      IncidentStatus.arrived => (
+        l10n.incidentDetailArrivedHeadline,
+        l10n.incidentDetailUpdatedAt(
+          relativeIncidentTime(incident.arrivedAt ?? incident.createdAt, l10n),
+        ),
+      ),
+      IncidentStatus.resolved => (
+        l10n.incidentStatusResolved,
+        l10n.incidentDetailClosedAt(
+          DateFormat.Hm(l10n.localeName)
+              .format((incident.resolvedAt ?? incident.createdAt).toLocal()),
+        ),
+      ),
+    };
+    return Container(
+      key: const Key('incident-detail-status-card'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            headline,
+            key: const Key('incident-detail-headline'),
+            style: styles.title.copyWith(color: colors.ink),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(subtitle, style: styles.meta.copyWith(color: colors.ink2)),
+          const SizedBox(height: AppSpacing.sm),
+          ResponseLine(
+            reportedAt: incident.createdAt.toLocal(),
+            assignedAt: incident.assignedAt?.toLocal(),
+            arrivedAt: incident.arrivedAt?.toLocal(),
+            resolvedAt: incident.resolvedAt?.toLocal(),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _AssignedUnit extends StatelessWidget {
-  const _AssignedUnit({required this.incident});
+/// Details card: severity indicator and the report description.
+class _DetailsCard extends StatelessWidget {
+  const _DetailsCard({required this.incident});
 
   final Incident incident;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final assignment = incident.assignment!;
-    return Card(
-      key: const Key('incident-detail-assignment'),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.assignedUnitTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              assignment.operatorName,
-              key: const Key('incident-detail-operator-name'),
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Text(l10n.reportStatusLabel),
-                const SizedBox(width: AppSpacing.sm),
-                IncidentStatusChip(
-                  key: const Key('incident-detail-assignment-status'),
-                  status: assignment.status,
-                ),
-              ],
-            ),
-          ],
-        ),
+    final colors = context.appColors;
+    final styles = context.appTextStyles;
+    return Container(
+      key: const Key('incident-detail-card'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SeverityIndicator(severity: incident.severity),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            incident.description,
+            style: styles.body.copyWith(color: colors.ink),
+          ),
+        ],
       ),
     );
   }

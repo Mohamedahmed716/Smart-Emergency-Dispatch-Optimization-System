@@ -87,6 +87,125 @@
   "@operatorLocationNotSending": {
     "description": "Subtle banner shown after repeated location publishing failures."
   },
+  "operatorDutyTitle": "الخدمة",
+  "@operatorDutyTitle": {
+    "description": "Title of the operator duty screen."
+  },
+  "operatorDutyOffHeadline": "أنت خارج الخدمة",
+  "@operatorDutyOffHeadline": {
+    "description": "Headline on the operator duty screen while off duty."
+  },
+  "operatorDutyOffBody": "ابدأ الخدمة لاستقبال البلاغات. تتم مشاركة موقعك مع غرفة الإرسال أثناء الخدمة.",
+  "@operatorDutyOffBody": {
+    "description": "Body text on the operator duty screen while off duty."
+  },
+  "operatorDutyBeforeYouStart": "قبل أن تبدأ",
+  "@operatorDutyBeforeYouStart": {
+    "description": "Heading above the readiness checks on the operator duty screen."
+  },
+  "operatorReadinessLocation": "صلاحية الموقع",
+  "@operatorReadinessLocation": {
+    "description": "Readiness row label for location access."
+  },
+  "operatorReadinessAllowed": "مسموح",
+  "@operatorReadinessAllowed": {
+    "description": "Readiness status when location access is available."
+  },
+  "operatorReadinessBlocked": "محظور",
+  "@operatorReadinessBlocked": {
+    "description": "Readiness status when location access is blocked."
+  },
+  "operatorReadinessConnection": "الاتصال بغرفة الإرسال",
+  "@operatorReadinessConnection": {
+    "description": "Readiness row label for the dispatch connection."
+  },
+  "operatorReadinessConnected": "متصل",
+  "@operatorReadinessConnected": {
+    "description": "Readiness status when the dispatch connection is live."
+  },
+  "operatorDutyWaitingHeadline": "بانتظار البلاغات",
+  "@operatorDutyWaitingHeadline": {
+    "description": "Headline on the operator duty screen while waiting."
+  },
+  "operatorDutyWaitingBody": "ابقَ في هذه الشاشة. سيظهر البلاغ الجديد هنا تلقائيًا.",
+  "@operatorDutyWaitingBody": {
+    "description": "Body text on the operator duty screen while waiting."
+  },
+  "operatorLocationSharedSecondsAgo": "تمت مشاركة الموقع منذ {seconds} ث",
+  "@operatorLocationSharedSecondsAgo": {
+    "description": "Waiting panel note showing seconds since location was shared.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "operatorLocationSharedAt": "تمت مشاركة الموقع في {time}",
+  "@operatorLocationSharedAt": {
+    "description": "Waiting panel note showing when location was last shared.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "operatorNewAssignment": "بلاغ جديد #{reference}",
+  "@operatorNewAssignment": {
+    "description": "Title of the new-assignment alert, with the padded incident reference.",
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "operatorOpenRoute": "افتح المسار",
+  "@operatorOpenRoute": {
+    "description": "Button on the new-assignment alert that opens the mission route."
+  },
+  "missionSlideArrive": "اسحب لتأكيد الوصول",
+  "@missionSlideArrive": {
+    "description": "Label of the slide-to-confirm control on the mission panel."
+  },
+  "missionMarkResolved": "تعليم كمُحل",
+  "@missionMarkResolved": {
+    "description": "Button on the mission panel once arrived."
+  },
+  "operatorHistoryEmptyTitle": "لا توجد مهام بعد",
+  "@operatorHistoryEmptyTitle": {
+    "description": "Title of the empty operator history state."
+  },
+  "operatorHistoryEmptyMessage": "ستظهر هنا المهام التي تحلها.",
+  "@operatorHistoryEmptyMessage": {
+    "description": "Message of the empty operator history state."
+  },
+  "operatorHistoryToday": "اليوم",
+  "@operatorHistoryToday": {
+    "description": "Section heading for today's operator history entries."
+  },
+  "operatorHistoryYesterday": "أمس",
+  "@operatorHistoryYesterday": {
+    "description": "Section heading for yesterday's operator history entries."
+  },
+  "settingsSignOutOnDutyTitle": "تسجيل الخروج أثناء الخدمة؟",
+  "@settingsSignOutOnDutyTitle": {
+    "description": "Title of the sign-out confirmation dialog while on duty."
+  },
+  "settingsSignOutOnDutyMessage": "ستتوقف عن استقبال البلاغات.",
+  "@settingsSignOutOnDutyMessage": {
+    "description": "Message of the sign-out confirmation dialog while on duty."
+  },
+  "settingsGoOffDutyAndSignOut": "إنهاء الخدمة وتسجيل الخروج",
+  "@settingsGoOffDutyAndSignOut": {
+    "description": "Confirm button of the sign-out dialog while on duty."
+  },
+  "settingsStaySignedIn": "البقاء مسجلاً",
+  "@settingsStaySignedIn": {
+    "description": "Cancel button of the sign-out dialog while on duty."
+  },
+  "settingsResolveMissionHint": "حُلّ مهمتك النشطة قبل تسجيل الخروج.",
+  "@settingsResolveMissionHint": {
+    "description": "Hint shown under the disabled sign-out button during a mission."
+  },
   "missionTitle": "المهمة",
   "@missionTitle": {
     "description": "Title of the mission screen."
@@ -300,6 +419,26 @@
   "@signUpSignInAction": {
     "description": "Link label that opens the sign-in screen from sign-up."
   },
+  "signInSubtitle": "أبلغ عن الطوارئ أو استجب للبلاغات.",
+  "@signInSubtitle": {
+    "description": "Subtitle under the title on the sign-in screen."
+  },
+  "signUpSubtitle": "اختر كيف ستستخدم التطبيق.",
+  "@signUpSubtitle": {
+    "description": "Subtitle under the title on the sign-up screen."
+  },
+  "signUpRoleCitizenDescription": "أبلغ عن الطوارئ",
+  "@signUpRoleCitizenDescription": {
+    "description": "Description under the citizen role option on sign-up."
+  },
+  "signUpRoleOperatorDescription": "استجب أثناء الخدمة",
+  "@signUpRoleOperatorDescription": {
+    "description": "Description under the operator role option on sign-up."
+  },
+  "sessionExpiredBanner": "انتهت الجلسة. سجّل الدخول مرة أخرى.",
+  "@sessionExpiredBanner": {
+    "description": "Banner shown on sign-in after the session expired."
+  },
   "fieldRequired": "هذا الحقل مطلوب.",
   "@fieldRequired": {
     "description": "Validation message shown when a required field is empty."
@@ -319,6 +458,14 @@
   "passwordLengthRule": "يجب أن تتكون كلمة المرور من 6 إلى 100 حرف.",
   "@passwordLengthRule": {
     "description": "Validation message shown when the password length is outside the allowed range."
+  },
+  "passwordShow": "إظهار",
+  "@passwordShow": {
+    "description": "Button revealing a password field's text."
+  },
+  "passwordHide": "إخفاء",
+  "@passwordHide": {
+    "description": "Button hiding a password field's text again."
   },
   "emailAlreadyExistsFailure": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
   "@emailAlreadyExistsFailure": {
@@ -360,6 +507,18 @@
   "@reportLocationServiceOff": {
     "description": "Shown when device location services are disabled."
   },
+  "reportLocationNeededTitle": "الموقع مطلوب",
+  "@reportLocationNeededTitle": {
+    "description": "Heading on the report screen while location access is missing."
+  },
+  "reportLocationNeededBody": "نستخدم موقعك لإرسال وحدة إلى المكان الصحيح. تتم مشاركته فقط مع بلاغك.",
+  "@reportLocationNeededBody": {
+    "description": "Body on the report screen before location permission is asked."
+  },
+  "reportLocationBlockedBody": "صلاحية الموقع متوقفة لهذا التطبيق. فعّلها من إعدادات الهاتف لإرسال بلاغ.",
+  "@reportLocationBlockedBody": {
+    "description": "Body on the report screen when location access is blocked."
+  },
   "reportLocationTurnOnAction": "تفعيل الموقع",
   "@reportLocationTurnOnAction": {
     "description": "Button that opens the system location settings."
@@ -392,25 +551,41 @@
   "@reportSeverityLabel": {
     "description": "Heading above the severity picker on the report screen."
   },
-  "severityLow": "منخفض",
-  "@severityLow": {
-    "description": "Label for severity level 1."
-  },
   "severityMinor": "طفيف",
   "@severityMinor": {
+    "description": "Label for severity level 1."
+  },
+  "severityLow": "منخفض",
+  "@severityLow": {
     "description": "Label for severity level 2."
   },
-  "severityModerate": "متوسط",
-  "@severityModerate": {
+  "severitySerious": "خطير",
+  "@severitySerious": {
     "description": "Label for severity level 3."
   },
   "severitySevere": "شديد",
   "@severitySevere": {
     "description": "Label for severity level 4."
   },
-  "severityCritical": "حرج",
-  "@severityCritical": {
+  "severityLifeAtRisk": "خطر على الحياة",
+  "@severityLifeAtRisk": {
     "description": "Label for severity level 5."
+  },
+  "severityMinorDescription": "طفيف، لم يُصب أحد",
+  "@severityMinorDescription": {
+    "description": "Severity selector row text for level 1."
+  },
+  "severityLowDescription": "منخفض، قد يتفاقم",
+  "@severityLowDescription": {
+    "description": "Severity selector row text for level 2."
+  },
+  "severitySeriousDescription": "خطير، يحتاج إلى مساعدة قريباً",
+  "@severitySeriousDescription": {
+    "description": "Severity selector row text for level 3."
+  },
+  "severitySevereDescription": "شديد، أشخاص في خطر",
+  "@severitySevereDescription": {
+    "description": "Severity selector row text for level 4."
   },
   "reportSeverityOptionSemantics": "المستوى {level}: {label}",
   "@reportSeverityOptionSemantics": {
@@ -510,10 +685,40 @@
   },
   "incidentDetailTitle": "البلاغ رقم {id}",
   "@incidentDetailTitle": {
-    "description": "Title of the incident detail screen.",
+    "description": "Title of the incident detail screen, with the zero-padded reference.",
     "placeholders": {
       "id": {
-        "type": "int"
+        "type": "String"
+      }
+    }
+  },
+  "incidentDetailWaitingSubtitle": "جميع الوحدات مشغولة. طلبك في الانتظار.",
+  "@incidentDetailWaitingSubtitle": {
+    "description": "Subtitle under the waiting headline on the incident detail screen."
+  },
+  "incidentDetailAssignedHeadline": "وحدة في الطريق إليك",
+  "@incidentDetailAssignedHeadline": {
+    "description": "Headline on the incident detail screen when a unit is assigned."
+  },
+  "incidentDetailArrivedHeadline": "وصلت الوحدة",
+  "@incidentDetailArrivedHeadline": {
+    "description": "Headline on the incident detail screen when the unit arrived."
+  },
+  "incidentDetailUpdatedAt": "آخر تحديث {relative}",
+  "@incidentDetailUpdatedAt": {
+    "description": "Subtitle on the incident detail screen showing a relative status time.",
+    "placeholders": {
+      "relative": {
+        "type": "String"
+      }
+    }
+  },
+  "incidentDetailClosedAt": "أُغلق في {time}",
+  "@incidentDetailClosedAt": {
+    "description": "Subtitle on the incident detail screen showing when the incident closed.",
+    "placeholders": {
+      "time": {
+        "type": "String"
       }
     }
   },
@@ -579,5 +784,177 @@
   "myIncidentsLoadMoreAction": "عرض المزيد",
   "@myIncidentsLoadMoreAction": {
     "description": "Button at the end of the incident list loading the next page."
+  },
+  "reportWeakGpsBanner": "إشارة GPS ضعيفة. تحقق من الدبوس.",
+  "@reportWeakGpsBanner": {
+    "description": "Banner shown on the report screen when GPS accuracy is worse than 50 m."
+  },
+  "reportLocationHint": "اسحب الدبوس للتعديل",
+  "@reportLocationHint": {
+    "description": "Primary caption under the location picker map on the report screen."
+  },
+  "reportLocationAccurateAbout": "دقة GPS حوالي {meters} م",
+  "@reportLocationAccurateAbout": {
+    "description": "Secondary caption under the location picker showing GPS accuracy.",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "mapOsmAttribution": "© مساهمو OpenStreetMap",
+  "@mapOsmAttribution": {
+    "description": "Attribution label on OpenStreetMap tiles."
+  },
+  "reportSeverityQuestion": "ما مدى الخطورة؟",
+  "@reportSeverityQuestion": {
+    "description": "Label above the severity selector on the report screen."
+  },
+  "reportDescriptionQuestion": "ماذا يحدث؟",
+  "@reportDescriptionQuestion": {
+    "description": "Label above the description field on the report screen."
+  },
+  "reportDescriptionExampleHint": "مثلاً: دخان يتصاعد من محل في الطابق الأرضي",
+  "@reportDescriptionExampleHint": {
+    "description": "Example placeholder inside the description field on the report screen."
+  },
+  "reportSending": "جارٍ الإرسال…",
+  "@reportSending": {
+    "description": "Label on the send button while the report is being submitted."
+  },
+  "reportReadyHint": "اختر مستوى الخطورة وصف ما يحدث.",
+  "@reportReadyHint": {
+    "description": "Helper hint below the disabled send button when required fields are missing."
+  },
+  "reportSendFailedBanner": "لم يُرسل البلاغ. حاول مرة أخرى.",
+  "@reportSendFailedBanner": {
+    "description": "Banner shown in the docked send bar when submitting the report fails."
+  },
+  "reportSentSubtitle": "البلاغ #{id}. نبحث عن أقرب وحدة متاحة.",
+  "@reportSentSubtitle": {
+    "description": "Subtitle on the report sent confirmation screen.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "reportBackToHome": "العودة للرئيسية",
+  "@reportBackToHome": {
+    "description": "Secondary button on the report sent confirmation screen."
+  },
+  "citizenGreeting": "مرحبًا، {name}",
+  "@citizenGreeting": {
+    "description": "Greeting at the top of the citizen home screen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "citizenHomeFallbackName": "بك",
+  "@citizenHomeFallbackName": {
+    "description": "Fallback name in the citizen greeting when user profile is unavailable."
+  },
+  "citizenLatestActiveTitle": "أحدث بلاغ نشط",
+  "@citizenLatestActiveTitle": {
+    "description": "Section heading above the latest unresolved incident on citizen home."
+  },
+  "citizenLocationSharedHint": "تتم مشاركة موقعك لتتمكن الوحدة من الوصول إليك.",
+  "@citizenLocationSharedHint": {
+    "description": "Helper note under the Report an incident button on citizen home."
+  },
+  "citizenRecentTitle": "الأخيرة",
+  "@citizenRecentTitle": {
+    "description": "Section heading above recent incidents on citizen home."
+  },
+  "citizenSeeAll": "عرض الكل",
+  "@citizenSeeAll": {
+    "description": "Action link beside Recent on citizen home."
+  },
+  "citizenWaitingForUnit": "بانتظار وحدة",
+  "@citizenWaitingForUnit": {
+    "description": "Status text on a pending recent incident row."
+  },
+  "offlineBanner": "أنت غير متصل",
+  "@offlineBanner": {
+    "description": "Banner shown when the device has no connection to dispatch."
+  },
+  "reconnectingBanner": "جارٍ إعادة الاتصال…",
+  "@reconnectingBanner": {
+    "description": "Banner shown while reconnecting to live updates."
+  },
+  "navHome": "الرئيسية",
+  "@navHome": {
+    "description": "Bottom navigation label for the Home tab."
+  },
+  "navIncidents": "البلاغات",
+  "@navIncidents": {
+    "description": "Bottom navigation label for the citizen Incidents tab."
+  },
+  "navHistory": "السجل",
+  "@navHistory": {
+    "description": "Bottom navigation label for the operator History tab."
+  },
+  "navSettings": "الإعدادات",
+  "@navSettings": {
+    "description": "Bottom navigation label for the Settings tab."
+  },
+  "myIncidentsFilterOpen": "مفتوح",
+  "@myIncidentsFilterOpen": {
+    "description": "Filter segment for unresolved incidents."
+  },
+  "myIncidentsFilterResolved": "تم الحل",
+  "@myIncidentsFilterResolved": {
+    "description": "Filter segment for resolved incidents."
+  },
+  "myIncidentsEmptyTitle": "لا توجد بلاغات بعد",
+  "@myIncidentsEmptyTitle": {
+    "description": "Title on the empty state of My incidents."
+  },
+  "myIncidentsEmptyMessage": "ستظهر البلاغات التي ترسلها هنا.",
+  "@myIncidentsEmptyMessage": {
+    "description": "Message on the empty state of My incidents."
+  },
+  "settingsTitle": "الإعدادات",
+  "@settingsTitle": {
+    "description": "Title of the Settings screen."
+  },
+  "settingsThemeLabel": "المظهر",
+  "@settingsThemeLabel": {
+    "description": "Label above the theme mode selector in Settings."
+  },
+  "settingsThemeSystem": "النظام",
+  "@settingsThemeSystem": {
+    "description": "System theme option in Settings."
+  },
+  "settingsThemeLight": "فاتح",
+  "@settingsThemeLight": {
+    "description": "Light theme option in Settings."
+  },
+  "settingsThemeDark": "داكن",
+  "@settingsThemeDark": {
+    "description": "Dark theme option in Settings."
+  },
+  "settingsLanguageLabel": "اللغة",
+  "@settingsLanguageLabel": {
+    "description": "Label above the language selector in Settings."
+  },
+  "settingsAppVersion": "إصدار التطبيق {version}",
+  "@settingsAppVersion": {
+    "description": "App version label in Settings.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "roleCitizen": "مواطن",
+  "@roleCitizen": {
+    "description": "Role label for Citizen."
+  },
+  "roleOperator": "مسعف",
+  "@roleOperator": {
+    "description": "Role label for Operator."
   }
 }

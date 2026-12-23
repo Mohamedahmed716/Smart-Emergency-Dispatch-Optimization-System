@@ -2,288 +2,216 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:smart_dispatch_mobile/core/error/failure.dart';
-import 'package:smart_dispatch_mobile/core/error/failure_messages.dart';
-import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
-import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
-import 'package:smart_dispatch_mobile/features/auth/presentation/widgets/sign_out_button.dart';
 import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
+import 'package:smart_dispatch_mobile/core/error/failure.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_controller.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_status.dart';
+import 'package:smart_dispatch_mobile/core/realtime/realtime_session_signal.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_colors.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_radii.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_banner.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_button.dart';
+import 'package:smart_dispatch_mobile/core/widgets/incident_card.dart';
+import 'package:smart_dispatch_mobile/core/widgets/incident_status_label.dart';
+import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
+import 'package:smart_dispatch_mobile/features/auth/presentation/providers/current_user_provider.dart';
+import 'package:smart_dispatch_mobile/features/citizen/domain/entities/incident.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/incident_status_label.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/my_incidents_controller.dart';
+import 'package:smart_dispatch_mobile/features/citizen/presentation/relative_time.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/routes/citizen_routes.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/incident_list_tile.dart';
+import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/citizen_nav_bar.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
-/// The citizen's incidents: filterable, paged list with live status.
-class CitizenHomeScreen extends ConsumerStatefulWidget {
+/// Citizen home screen (`Citizen home` in Penpot): greeting, latest active
+/// incident card, primary Report action, and compact Recent rows.
+class CitizenHomeScreen extends ConsumerWidget {
   const CitizenHomeScreen({super.key});
 
-  @override
-  ConsumerState<CitizenHomeScreen> createState() => _CitizenHomeScreenState();
-}
+  String _firstName(String? fullName, AppLocalizations l10n) {
+    final trimmed = fullName?.trim() ?? '';
+    if (trimmed.isEmpty) return l10n.citizenHomeFallbackName;
+    return trimmed.split(RegExp(r'\s+')).first;
+  }
 
-class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
-  final _scrollController = ScrollController();
-  IncidentStatus? _filter;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
+  String _initials(String? fullName) {
+    final trimmed = fullName?.trim() ?? '';
+    if (trimmed.isEmpty) return '';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
   @override
-  void dispose() {
-    _scrollController
-      ..removeListener(_onScroll)
-      ..dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    final position = _scrollController.position;
-    if (position.pixels >= position.maxScrollExtent - 200) {
-      unawaited(ref.read(myIncidentsProvider(_filter).notifier).loadMore());
-    }
-  }
-
-  void _openReport() => const ReportIncidentRoute().go(context);
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final incidents = ref.watch(myIncidentsProvider(_filter));
-    final notifier = ref.read(myIncidentsProvider(_filter).notifier);
+    final colors = context.appColors;
+    final styles = context.appTextStyles;
+    final user = ref.watch(currentUserProvider);
+    final incidents = ref.watch(myIncidentsProvider(null));
+    final notifier = ref.read(myIncidentsProvider(null).notifier);
+    final isSignedInRealtime = ref.watch(realtimeSessionSignalProvider) != null;
+    final realtimeStatus = ref.watch(realtimeConnectionControllerProvider);
+    final isOffline =
+        isSignedInRealtime &&
+        realtimeStatus == RealtimeConnectionStatus.disconnected;
+
+    final initials = _initials(user?.name);
+    final items = incidents.value?.items ?? const <Incident>[];
+    final active = items
+        .where((i) => i.status != IncidentStatus.resolved)
+        .firstOrNull;
+    final recent = items
+        .where((i) => active == null || i.id != active.id)
+        .take(3)
+        .toList();
 
     return Scaffold(
       key: const Key('citizen-home-screen'),
-      appBar: AppBar(
-        title: Text(l10n.myIncidentsTitle),
-        actions: const [SignOutButton()],
-      ),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('citizen-report-fab'),
-        tooltip: l10n.reportIncidentAction,
-        onPressed: _openReport,
-        child: const Icon(Icons.add_alert_outlined),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _FilterBar(
-            filter: _filter,
-            onChanged: (value) => setState(() => _filter = value),
-          ),
-          Expanded(
-            child: incidents.when(
-              loading: () => LoadingView(
-                skeleton: ListView.builder(
-                  key: const Key('my-incidents-loading'),
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  itemCount: 3,
-                  itemBuilder: (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Card(
-                      child: SizedBox(
-                        height: 96,
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: Text(AppLocalizations.of(context).loading),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: notifier.refresh,
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.citizenGreeting(_firstName(user?.name, l10n)),
+                      style: styles.title.copyWith(color: colors.ink),
+                    ),
+                  ),
+                  if (initials.isNotEmpty)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(AppRadii.control),
+                      onTap: () => const CitizenSettingsRoute().go(context),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(AppRadii.control),
+                          border: Border.all(color: colors.line),
+                        ),
+                        child: Text(
+                          initials,
+                          style: styles.label.copyWith(color: colors.action),
                         ),
                       ),
+                    ),
+                ],
+              ),
+              if (isOffline) ...[
+                const SizedBox(height: AppSpacing.lg),
+                AppBanner(
+                  variant: AppBannerVariant.offline,
+                  message: l10n.offlineBanner,
+                ),
+              ],
+              if (incidents.isLoading && incidents.value == null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                LoadingView(
+                  skeleton: Container(
+                    key: const Key('my-incidents-loading'),
+                    height: 152,
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      border: Border.all(color: colors.line),
                     ),
                   ),
                 ),
+              ] else if (incidents.hasError && incidents.value == null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                ErrorView(
+                  failure: incidents.error is Failure
+                      ? incidents.error! as Failure
+                      : UnexpectedFailure(cause: incidents.error),
+                  onRetry: () => ref.invalidate(myIncidentsProvider(null)),
+                ),
+              ] else if (active != null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                Text(
+                  l10n.citizenLatestActiveTitle,
+                  style: styles.heading.copyWith(color: colors.ink),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                IncidentCard(
+                  key: Key('incident-tile-${active.id}'),
+                  referenceLabel: '#${active.id.toString().padLeft(4, '0')}',
+                  severity: active.severity,
+                  description: active.description,
+                  reportedAt: active.createdAt,
+                  assignedAt: active.assignedAt,
+                  arrivedAt: active.arrivedAt,
+                  resolvedAt: active.resolvedAt,
+                  onTap: () => unawaited(
+                    IncidentDetailRoute(id: active.id).push<Object?>(context),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              AppButton(
+                key: const Key('citizen-report-button'),
+                label: l10n.reportIncidentAction,
+                onPressed: () => const ReportIncidentRoute().go(context),
               ),
-              error: (error, _) => ErrorView(
-                failure: error is Failure
-                    ? error
-                    : UnexpectedFailure(cause: error),
-                onRetry: () => ref.invalidate(myIncidentsProvider(_filter)),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                l10n.citizenLocationSharedHint,
+                style: styles.meta.copyWith(color: colors.ink2),
+                textAlign: TextAlign.center,
               ),
-              data: (state) {
-                if (state.items.isEmpty) {
-                  return RefreshIndicator(
-                    onRefresh: notifier.refresh,
-                    child: ListView(
-                      key: const Key('my-incidents-empty-list'),
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: [
-                        EmptyView(
-                          key: const Key('citizen-home-empty'),
-                          message: _filter == null
-                              ? l10n.citizenHomeEmpty
-                              : l10n.myIncidentsFilteredEmpty,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        if (_filter != null)
-                          SizedBox(
-                            height: AppSpacing.touchTarget,
-                            child: OutlinedButton(
-                              key: const Key('my-incidents-clear-filter'),
-                              onPressed: () => setState(() => _filter = null),
-                              child: Text(l10n.myIncidentsClearFilterAction),
-                            ),
-                          )
-                        else
-                          SizedBox(
-                            height: AppSpacing.touchTarget,
-                            child: FilledButton.icon(
-                              key: const Key('citizen-report-button'),
-                              onPressed: _openReport,
-                              icon: const Icon(Icons.add_alert_outlined),
-                              label: Text(l10n.reportIncidentAction),
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              if (recent.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xl),
+                Row(
                   children: [
-                    if (state.refreshError != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          AppSpacing.sm,
-                          AppSpacing.lg,
-                          0,
-                        ),
-                        child: Text(
-                          failureMessage(state.refreshError!, l10n),
-                          key: const Key('my-incidents-refresh-error'),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.error,
-                          ),
-                        ),
-                      ),
                     Expanded(
-                      child: RefreshIndicator(
-                        onRefresh: notifier.refresh,
-                        child: ListView.builder(
-                          key: const Key('my-incidents-list'),
-                          controller: _scrollController,
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          itemCount:
-                              state.items.length +
-                              (state.hasMore || state.moreError != null
-                                  ? 1
-                                  : 0),
-                          itemBuilder: (context, index) {
-                            if (index < state.items.length) {
-                              final incident = state.items[index];
-                              return Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: AppSpacing.md,
-                                ),
-                                child: IncidentListTile(
-                                  incident: incident,
-                                  onTap: () => unawaited(
-                                    IncidentDetailRoute(id: incident.id)
-                                        .push<Object?>(context),
-                                  ),
-                                ),
-                              );
-                            }
-                            if (state.moreError != null) {
-                              return SizedBox(
-                                height: AppSpacing.touchTarget,
-                                child: OutlinedButton(
-                                  key: const Key(
-                                    'my-incidents-load-more-retry',
-                                  ),
-                                  onPressed: () =>
-                                      unawaited(notifier.loadMore()),
-                                  child: Text(l10n.retry),
-                                ),
-                              );
-                            }
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.md,
-                              ),
-                              child: SizedBox(
-                                height: AppSpacing.touchTarget,
-                                child: OutlinedButton(
-                                  key: const Key('my-incidents-load-more'),
-                                  onPressed: () =>
-                                      unawaited(notifier.loadMore()),
-                                  child: Text(l10n.myIncidentsLoadMoreAction),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                      child: Text(
+                        l10n.citizenRecentTitle,
+                        style: styles.heading.copyWith(color: colors.ink),
                       ),
+                    ),
+                    TextButton(
+                      onPressed: () => const MyIncidentsRoute().go(context),
+                      child: Text(l10n.citizenSeeAll),
                     ),
                   ],
-                );
-              },
-            ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                for (final item in recent) ...[
+                  RecentRow(
+                    key: Key('incident-tile-${item.id}'),
+                    description: item.description,
+                    relativeLabel: relativeIncidentTime(item.createdAt, l10n),
+                    statusKind: _statusKind(item.status),
+                    statusLabel: item.status == IncidentStatus.pending
+                        ? l10n.citizenWaitingForUnit
+                        : incidentStatusLabel(item.status, l10n),
+                    onTap: () => unawaited(
+                      IncidentDetailRoute(id: item.id).push<Object?>(context),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+              ],
+            ],
           ),
-        ],
+        ),
       ),
+      bottomNavigationBar: const CitizenNavBar(selectedIndex: 0),
     );
   }
-}
 
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({required this.filter, required this.onChanged});
-
-  final IncidentStatus? filter;
-  final ValueChanged<IncidentStatus?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final options = <(IncidentStatus?, String, Key)>[
-      (null, l10n.myIncidentsFilterAll, const Key('my-incidents-filter-all')),
-      (
-        IncidentStatus.pending,
-        incidentStatusLabel(IncidentStatus.pending, l10n),
-        const Key('my-incidents-filter-pending'),
-      ),
-      (
-        IncidentStatus.assigned,
-        incidentStatusLabel(IncidentStatus.assigned, l10n),
-        const Key('my-incidents-filter-assigned'),
-      ),
-      (
-        IncidentStatus.arrived,
-        incidentStatusLabel(IncidentStatus.arrived, l10n),
-        const Key('my-incidents-filter-arrived'),
-      ),
-      (
-        IncidentStatus.resolved,
-        incidentStatusLabel(IncidentStatus.resolved, l10n),
-        const Key('my-incidents-filter-resolved'),
-      ),
-    ];
-    return SingleChildScrollView(
-      key: const Key('my-incidents-filter-bar'),
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          for (final (value, label, key) in options) ...[
-            ChoiceChip(
-              key: key,
-              label: Text(label),
-              selected: filter == value,
-              onSelected: (_) => onChanged(value),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-        ],
-      ),
-    );
-  }
+  IncidentStatusKind _statusKind(IncidentStatus status) => switch (status) {
+    IncidentStatus.pending => IncidentStatusKind.waiting,
+    IncidentStatus.assigned => IncidentStatusKind.assigned,
+    IncidentStatus.arrived => IncidentStatusKind.arrived,
+    IncidentStatus.resolved => IncidentStatusKind.resolved,
+  };
 }

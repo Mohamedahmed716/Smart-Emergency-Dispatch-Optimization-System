@@ -116,7 +116,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('citizen-home-screen')), findsOneWidget);
-    expect(find.byKey(const Key('citizen-home-empty')), findsOneWidget);
+    // The rebuilt home has no empty state (that lives on My incidents);
+    // with no incidents it offers the Report action under the greeting.
+    expect(find.byKey(const Key('citizen-report-button')), findsOneWidget);
   });
 
   testWidgets('restores an operator session into the operator home', (

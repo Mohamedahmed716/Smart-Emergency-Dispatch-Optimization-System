@@ -15,6 +15,7 @@ import 'package:smart_dispatch_mobile/core/location/data/location_providers.dart
 import 'package:smart_dispatch_mobile/core/realtime/realtime_event.dart';
 import 'package:smart_dispatch_mobile/core/realtime/realtime_client_provider.dart';
 import 'package:smart_dispatch_mobile/core/realtime/realtime_connection_status.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_button.dart';
 import 'package:smart_dispatch_mobile/core/storage/token_store.dart';
 import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
 import 'package:smart_dispatch_mobile/features/operator/data/data_sources/assignment_realtime_data_source.dart';
@@ -141,7 +142,7 @@ void main() {
     expect(find.text('Off duty'), findsOneWidget);
   });
 
-  testWidgets('goes on duty from the switch', (tester) async {
+  testWidgets('goes on duty from the button', (tester) async {
     when(() => harness.operators.getMe())
         .thenAnswer((_) async => testOperator());
     when(
@@ -152,21 +153,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Off duty'), findsOneWidget);
-    expect(find.text('Live'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('operator-duty-switch')));
+    expect(find.text('Connected'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('operator-duty-action')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
     verify(() => harness.operators.setStatus(OperatorStatus.available))
         .called(1);
+    expect(find.text('Waiting for assignments'), findsOneWidget);
     expect(find.text('Available'), findsOneWidget);
-    final tile = tester.widget<SwitchListTile>(
-      find.byKey(const Key('operator-duty-switch')),
-    );
-    expect(tile.value, isTrue);
+    expect(find.text('Go off duty'), findsOneWidget);
   });
 
-  testWidgets('disables the switch and explains a 409 while on a mission', (
+  testWidgets('disables go-off-duty and explains a 409 on a mission', (
     tester,
   ) async {
     var calls = 0;
@@ -185,7 +184,7 @@ void main() {
     await pumpHome(tester);
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.byKey(const Key('operator-duty-switch')));
+    await tester.tap(find.byKey(const Key('operator-duty-action')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -194,10 +193,35 @@ void main() {
       find.text('You cannot change duty while you are on a mission.'),
       findsOneWidget,
     );
-    final tile = tester.widget<SwitchListTile>(
-      find.byKey(const Key('operator-duty-switch')),
+    final button = tester.widget<AppButton>(
+      find.byKey(const Key('operator-duty-action')),
     );
-    expect(tile.onChanged, isNull);
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('location readiness reflects a denied permission', (
+    tester,
+  ) async {
+    when(() => harness.operators.getMe())
+        .thenAnswer((_) async => testOperator());
+    when(() => harness.locations.checkAvailability()).thenAnswer(
+      (_) async => const LocationAvailability(
+        serviceEnabled: true,
+        permission: LocationPermissionState.deniedForever,
+      ),
+    );
+
+    await pumpHome(tester);
+    await tester.pumpAndSettle();
+
+    // No duty tap yet: the row itself checks availability.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('operator-location-readiness')),
+        matching: find.text('Blocked'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows the blocked banner with a settings action', (
@@ -215,7 +239,7 @@ void main() {
     await pumpHome(tester);
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.byKey(const Key('operator-duty-switch')));
+    await tester.tap(find.byKey(const Key('operator-duty-action')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -223,6 +247,10 @@ void main() {
       find.byKey(const Key('operator-location-blocked-service')),
       findsOneWidget,
     );
+    await tester.ensureVisible(
+      find.byKey(const Key('operator-location-open-location-settings')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('operator-location-open-location-settings')),
     );
@@ -264,7 +292,7 @@ void main() {
 
     await pumpHome(tester);
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Live'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
 
     harness.realtime.emitStatus(RealtimeConnectionStatus.connecting);
     await tester.pump();
@@ -275,6 +303,24 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Not connected'), findsOneWidget);
+  });
+
+  testWidgets('waiting shows the reconnecting banner', (tester) async {
+    when(
+      () => harness.operators.getMe(),
+    ).thenAnswer((_) async => testOperator(status: OperatorStatus.available));
+
+    await pumpHome(tester);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Waiting for assignments'), findsOneWidget);
+    expect(find.text('Reconnecting…'), findsNothing);
+
+    harness.realtime.emitStatus(RealtimeConnectionStatus.connecting);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Reconnecting…'), findsOneWidget);
+    expect(find.text('Waiting for assignments'), findsOneWidget);
   });
 
   testWidgets('sends location on the 2.5 second tick', (tester) async {
@@ -304,7 +350,7 @@ void main() {
     expect(sent, contains(second));
   });
 
-  testWidgets('shows the active mission card and opens the mission', (
+  testWidgets('shows the assignment alert and opens the mission', (
     tester,
   ) async {
     when(() => harness.operators.getMe()).thenAnswer(
@@ -319,18 +365,17 @@ void main() {
     await pumpHome(tester);
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(
-      find.byKey(const Key('operator-active-mission-card')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const Key('operator-view-mission-action')));
+    expect(find.byKey(const Key('operator-assignment-alert')), findsOneWidget);
+    await tester.tap(find.text('Open route'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byKey(const Key('mission-screen')), findsOneWidget);
   });
 
-  testWidgets('a live assignment navigates to the mission', (tester) async {
+  testWidgets('a live assignment shows the alert and Open route opens it', (
+    tester,
+  ) async {
     when(
       () => harness.operators.getMe(),
     ).thenAnswer((_) async => testOperator(status: OperatorStatus.available));
@@ -369,14 +414,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // No auto-open: the alert appears and the operator taps Open route.
+    expect(find.byKey(const Key('mission-screen')), findsNothing);
+    expect(find.byKey(const Key('operator-assignment-alert')), findsOneWidget);
+
+    await tester.tap(find.text('Open route'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
     expect(find.byKey(const Key('mission-screen')), findsOneWidget);
-    expect(
-      find.byKey(
-        const Key('operator-active-mission-card'),
-        skipOffstage: false,
-      ),
-      findsWidgets,
-    );
   });
 
   testWidgets('renders in Arabic RTL', (tester) async {

@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:smart_dispatch_mobile/app/theme.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/session_controller.dart';
+import 'package:smart_dispatch_mobile/features/auth/presentation/providers/session_expired_notice.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/routes/auth_routes.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/session_state.dart';
@@ -29,6 +31,7 @@ Future<void> pumpApp(WidgetTester tester, MockAuthRepository repository) =>
       ProviderScope(
         overrides: [authRepositoryProvider.overrideWithValue(repository)],
         child: MaterialApp.router(
+          theme: AppTheme.light(),
           localizationsDelegates: [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
@@ -179,6 +182,21 @@ void main() {
       find.byKey(const Key('sign-in-password-field')),
     );
     expect(passwordField.controller?.text, 'secret12');
+  });
+
+  testWidgets('shows the session-expired banner after expiry', (tester) async {
+    await pumpApp(tester, repository);
+    await tester.pump();
+
+    expect(find.text('Session expired. Sign in again.'), findsNothing);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SignInScreen)),
+    );
+    container.read(sessionExpiredNoticeProvider.notifier).markExpired();
+    await tester.pump();
+
+    expect(find.text('Session expired. Sign in again.'), findsOneWidget);
   });
 
   testWidgets('navigates to sign up', (tester) async {

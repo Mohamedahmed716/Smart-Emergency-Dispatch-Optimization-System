@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -123,21 +122,22 @@ void main() {
 
     expect(find.text('Car crash at the intersection'), findsOneWidget);
     expect(find.text('Severe'), findsOneWidget);
-    expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Reported'), findsOneWidget);
-    expect(find.textContaining('2026'), findsWidgets);
-    expect(find.byKey(const Key('incident-location-map')), findsOneWidget);
-    final tiles = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(find.text('Waiting for a unit'), findsOneWidget);
     expect(
-      tiles.tileProvider.headers['User-Agent'],
-      'flutter_map (com.dispatch.smart_dispatch_mobile)',
+      find.text('All units are busy. Yours is in the queue.'),
+      findsOneWidget,
     );
-    expect(find.byKey(const Key('incident-location-pin')), findsOneWidget);
+    expect(find.text('Reported'), findsOneWidget);
+    expect(find.text('--:--'), findsWidgets);
+    expect(find.byKey(const Key('incident-location-map')), findsNothing);
+    expect(find.byKey(const Key('incident-location-pin')), findsNothing);
     expect(find.byKey(const Key('incident-detail-assignment')), findsNothing);
     verify(() => incidents.getById(12)).called(1);
   });
 
-  testWidgets('shows lifecycle times and the assigned unit', (tester) async {
+  testWidgets('shows the arrived headline, without an assigned unit', (
+    tester,
+  ) async {
     final incident = _incident(
       status: IncidentStatus.arrived,
       assignedAt: _createdAt.add(const Duration(minutes: 1)),
@@ -156,18 +156,19 @@ void main() {
     await pumpScreen(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text('Assigned unit'), findsOneWidget);
+    expect(find.text('Your unit has arrived'), findsOneWidget);
+    expect(find.text('Assigned unit'), findsNothing);
     expect(
       find.byKey(const Key('incident-detail-operator-name')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Sara'), findsOneWidget);
+    expect(find.text('Sara'), findsNothing);
     expect(
       find.byKey(const Key('incident-detail-assignment-status')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Assigned'), findsWidgets);
-    expect(find.text('Resolved'), findsNothing);
+    expect(find.text('--:--'), findsOneWidget);
   });
 
   testWidgets('shows a not-found error and retries', (tester) async {
@@ -196,7 +197,7 @@ void main() {
   testWidgets('a live event updates the status without losing scroll', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 500);
+    tester.view.physicalSize = const Size(400, 300);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -238,8 +239,19 @@ void main() {
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position
         .pixels;
-    expect(after, closeTo(before, 1));
-    expect(find.text('Resolved'), findsOneWidget);
+    // The resolved subtitle is shorter than the waiting one, so the
+    // extent (and the clamped offset) shrinks; what matters is that
+    // the scroll position is not reset to the top.
+    expect(after, greaterThan(0));
+    expect(after, closeTo(before, 60));
+    // Headline adoption: the status card now reads Resolved, while the
+    // response line keeps its own Resolved stage label.
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('incident-detail-headline')))
+          .data,
+      'Resolved',
+    );
   });
 
   testWidgets('renders Arabic in RTL with large text', (tester) async {
@@ -254,7 +266,7 @@ void main() {
       ),
       TextDirection.rtl,
     );
-    expect(find.text('البلاغ رقم 12'), findsOneWidget);
+    expect(find.text('البلاغ رقم 0012'), findsOneWidget);
     expect(find.byKey(const Key('incident-detail-card')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

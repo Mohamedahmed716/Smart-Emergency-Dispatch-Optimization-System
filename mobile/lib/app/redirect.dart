@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/session_state.dart';
 
 /// Pure navigation decision; the router calls it on every redirect.
 String? resolveRedirect(SessionState session, String location) {
+  if (kDebugMode && location == '/dev/gallery') return null;
   return switch (session) {
     SessionRestoring() ||
     SessionRestoreFailed() => location == '/splash' ? null : '/splash',

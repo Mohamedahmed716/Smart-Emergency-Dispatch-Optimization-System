@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/core/error/failure_messages.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_colors.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_radii.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_button.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 /// Subtle notices about duty location publishing: the "not sending"
@@ -29,6 +33,7 @@ class OperatorLocationBanners extends StatelessWidget {
     final blocked = blockedFailure;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         if (showNotSending)
           _BannerCard(
@@ -104,34 +109,42 @@ class _BannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: theme.colorScheme.onSurfaceVariant),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text(message)),
-              ],
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                height: AppSpacing.touchTarget,
-                child: FilledButton(
-                  key: actionKey,
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
+    final colors = context.appColors;
+    final styles = context.appTextStyles;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        border: Border.all(color: colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 20, color: colors.ink2),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: styles.body.copyWith(color: colors.ink),
                 ),
               ),
             ],
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              key: actionKey,
+              label: actionLabel!,
+              variant: AppButtonVariant.secondary,
+              onPressed: onAction,
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:smart_dispatch_mobile/app/theme.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user.dart';
@@ -24,23 +25,30 @@ User _user(UserRole role) => User(
   createdAt: DateTime.utc(2026),
 );
 
-Future<void> pumpApp(WidgetTester tester, MockAuthRepository repository) =>
-    tester.pumpWidget(
-      ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(repository)],
-        child: MaterialApp.router(
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          routerConfig: GoRouter(
-            initialLocation: '/sign-up',
-            routes: [$signInRoute, $signUpRoute],
-          ),
+Future<void> pumpApp(WidgetTester tester, MockAuthRepository repository) async {
+  // The Register board is 844 high; give the surface room for the
+  // role cards plus three fields so taps land on screen.
+  tester.view.physicalSize = const Size(400, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [authRepositoryProvider.overrideWithValue(repository)],
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(
+          initialLocation: '/sign-up',
+          routes: [$signInRoute, $signUpRoute],
         ),
       ),
-    );
+    ),
+  );
+}
 
 void main() {
   setUpAll(() {

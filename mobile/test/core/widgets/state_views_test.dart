@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_dispatch_mobile/app/theme.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 Widget _host(Widget child, Locale locale) => MaterialApp(
+  theme: AppTheme.light(),
   locale: locale,
   localizationsDelegates: [
     AppLocalizations.delegate,

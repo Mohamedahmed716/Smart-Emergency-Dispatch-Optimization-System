@@ -18,6 +18,7 @@ import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
 import 'package:smart_dispatch_mobile/features/operator/data/data_sources/assignment_realtime_data_source.dart';
 import 'package:smart_dispatch_mobile/features/operator/data/operator_providers.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/assignment.dart';
+import 'package:smart_dispatch_mobile/features/operator/domain/entities/assignment_status.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/operator_status.dart';
 import 'package:smart_dispatch_mobile/features/operator/domain/entities/route_plan.dart';
 import 'package:smart_dispatch_mobile/features/operator/presentation/routes/operator_routes.dart';
@@ -170,17 +171,10 @@ void main() {
     expect(find.byKey(const Key('mission-operator-marker')), findsOneWidget);
     expect(find.text('Car crash at the intersection'), findsWidgets);
     expect(find.byKey(const Key('mission-distance')), findsOneWidget);
-    expect(find.byKey(const Key('mission-eta')), findsOneWidget);
+    expect(find.byKey(const Key('mission-eta')), findsNothing);
     expect(find.byKey(const Key('mission-fallback-note')), findsNothing);
-    expect(find.byKey(const Key('mission-recentre-button')), findsOneWidget);
-    expect(
-      tester
-          .widget<FloatingActionButton>(
-            find.byKey(const Key('mission-recentre-button')),
-          )
-          .tooltip,
-      'Centre on my location',
-    );
+    expect(find.byKey(const Key('mission-arrive-action')), findsOneWidget);
+    expect(find.text('Slide to confirm arrival'), findsOneWidget);
   });
 
   testWidgets('fallback route shows its note and no ETA', (tester) async {
@@ -296,7 +290,7 @@ void main() {
     await pumpMission(tester, locale: const Locale('ar'));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('المهمة'), findsOneWidget);
+    expect(find.text('اسحب لتأكيد الوصول'), findsOneWidget);
     fixes.add(fixAt(operatorPoint));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -305,5 +299,49 @@ void main() {
     expect(find.textContaining('كم'), findsWidgets);
     final context = tester.element(find.byKey(const Key('mission-screen')));
     expect(Directionality.of(context), TextDirection.rtl);
+  });
+
+  testWidgets('slide marks arrived, then Mark resolved leaves the mission', (
+    tester,
+  ) async {
+    var current = AssignmentStatus.assigned;
+    when(() => harness.assignments.getActive()).thenAnswer((_) async {
+      return current == AssignmentStatus.resolved
+          ? null
+          : testAssignment(status: current);
+    });
+    when(() => harness.assignments.arrive(11)).thenAnswer((_) async {
+      current = AssignmentStatus.arrived;
+      return testAssignment(status: current);
+    });
+    when(() => harness.assignments.resolve(11)).thenAnswer((_) async {
+      current = AssignmentStatus.resolved;
+      return testAssignment(status: current);
+    });
+
+    await pumpMission(tester);
+    await tester.pump(const Duration(milliseconds: 50));
+    fixes.add(fixAt(operatorPoint));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final slideTopLeft = tester.getTopLeft(
+      find.byKey(const Key('mission-arrive-action')),
+    );
+    await tester.dragFrom(
+      slideTopLeft + const Offset(10, 10),
+      const Offset(720, 0),
+    );
+    await tester.pumpAndSettle();
+
+    verify(() => harness.assignments.arrive(11)).called(1);
+    expect(find.byKey(const Key('mission-resolve-action')), findsOneWidget);
+    expect(find.text('Arrived'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('mission-resolve-action')));
+    await tester.pumpAndSettle();
+
+    verify(() => harness.assignments.resolve(11)).called(1);
+    expect(find.byKey(const Key('mission-bottom-sheet')), findsNothing);
   });
 }

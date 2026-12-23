@@ -21,7 +21,8 @@ import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/current_user_provider.dart';
 import 'package:smart_dispatch_mobile/features/citizen/domain/repositories/incident_repository.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/routes/citizen_routes.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/severity_picker.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_button.dart';
+import 'package:smart_dispatch_mobile/core/widgets/severity_selector.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 import '../../../../helpers/fake_tile_provider.dart';
@@ -160,8 +161,8 @@ String _descriptionText(WidgetTester tester) => tester
     .controller
     .text;
 
-FilledButton _submitButton(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.byKey(const Key('report-submit')));
+AppButton _submitButton(WidgetTester tester) =>
+    tester.widget<AppButton>(find.byKey(const Key('report-submit')));
 
 void _stubReport(
   MockIncidentRepository incidents,
@@ -202,9 +203,10 @@ void main() {
 
     await _pumpScreen(tester, location: location, incidents: incidents);
 
+    expect(find.text('Location is needed'), findsOneWidget);
     expect(
       find.text(
-        'Your location is attached to the report so responders can reach you.',
+        'We use your location to send a unit to the right place. It is only shared with your report.',
       ),
       findsOneWidget,
     );
@@ -214,7 +216,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('report-location-map')), findsOneWidget);
-    expect(find.text('Accuracy ±12 m'), findsOneWidget);
+    expect(find.text('GPS accurate to about 12 m'), findsOneWidget);
     verify(() => location.requestPermission()).called(1);
     verify(() => location.getCurrentLocation()).called(1);
   });
@@ -228,8 +230,11 @@ void main() {
 
     await _pumpScreen(tester, location: location, incidents: incidents);
 
+    expect(find.text('Location is needed'), findsOneWidget);
     expect(
-      find.text('Location access is blocked. Allow it in app settings.'),
+      find.text(
+        'Location access is turned off for this app. Turn it on in your phone settings to send a report.',
+      ),
       findsOneWidget,
     );
     await _ensureAndTap(
@@ -274,7 +279,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('report-location-map')), findsOneWidget);
-    expect(find.text('Accuracy ±12 m'), findsOneWidget);
+    expect(find.text('GPS accurate to about 12 m'), findsOneWidget);
   });
 
   testWidgets('shows a low accuracy hint but still sends the report', (
@@ -289,11 +294,8 @@ void main() {
 
     await _pumpScreen(tester, location: location, incidents: incidents);
 
-    expect(find.text('Accuracy ±120 m'), findsOneWidget);
-    expect(
-      find.text('Accuracy is low. You can still send the report.'),
-      findsOneWidget,
-    );
+    expect(find.text('GPS accurate to about 120 m'), findsOneWidget);
+    expect(find.text('Weak GPS. Check the pin.'), findsOneWidget);
 
     await _fillForm(tester);
     await _tapSubmit(tester);
@@ -309,32 +311,23 @@ void main() {
     ).called(1);
   });
 
-  testWidgets('validates required severity and description before sending', (
+  testWidgets('disables send until severity and description are filled', (
     tester,
   ) async {
     _stubReady(location);
 
     await _pumpScreen(tester, location: location, incidents: incidents);
 
-    await _tapSubmit(tester);
-    await tester.pump();
-
-    expect(find.text('Choose a severity level.'), findsOneWidget);
-    expect(find.text('Describe what is happening.'), findsOneWidget);
-    verifyNever(
-      () => incidents.report(
-        location: any(named: 'location'),
-        severity: any(named: 'severity'),
-        description: any(named: 'description'),
-      ),
+    expect(_submitButton(tester).onPressed, isNull);
+    expect(
+      find.text('Choose a severity and describe what is happening.'),
+      findsOneWidget,
     );
 
     await _enterDescription(tester, '   ');
     await _selectSeverity(tester, 4);
-    await _tapSubmit(tester);
-    await tester.pump();
 
-    expect(find.text('Describe what is happening.'), findsOneWidget);
+    expect(_submitButton(tester).onPressed, isNull);
     verifyNever(
       () => incidents.report(
         location: any(named: 'location'),
@@ -353,11 +346,11 @@ void main() {
 
     await _pumpScreen(tester, location: location, incidents: incidents);
 
-    expect(find.text('0/500'), findsOneWidget);
+    expect(find.text('0 / 500'), findsOneWidget);
 
     await _enterDescription(tester, 'a' * 501);
 
-    expect(find.text('500/500'), findsOneWidget);
+    expect(find.text('500 / 500'), findsOneWidget);
     expect(_descriptionText(tester).length, 500);
 
     await _selectSeverity(tester, 4);
@@ -385,15 +378,10 @@ void main() {
     await _tapSubmit(tester);
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'This action is not possible right now. Refresh and try again.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Report not sent. Try again.'), findsOneWidget);
     expect(_descriptionText(tester), 'Car crash');
     expect(
-      tester.widget<SeverityPicker>(find.byType(SeverityPicker)).value,
+      tester.widget<SeveritySelector>(find.byType(SeveritySelector)).value,
       Severity(4),
     );
     expect(_submitButton(tester).onPressed, isNotNull);
@@ -439,7 +427,7 @@ void main() {
 
     await _selectSeverity(tester, 1);
     expect(
-      tester.widget<SeverityPicker>(find.byType(SeverityPicker)).value,
+      tester.widget<SeveritySelector>(find.byType(SeveritySelector)).value,
       Severity(4),
     );
 
@@ -487,9 +475,8 @@ void main() {
 
     expect(find.byKey(const Key('report-success')), findsOneWidget);
     expect(find.text('Report sent'), findsOneWidget);
-    expect(find.text('Report #12'), findsOneWidget);
-    expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Status'), findsOneWidget);
+    expect(find.text('#0012'), findsOneWidget);
+    expect(find.text('Reported'), findsOneWidget);
     verify(() => incidents.getMine(page: 1, limit: 5)).called(1);
     verify(
       () => incidents.report(
@@ -526,7 +513,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('incident-detail-screen')), findsOneWidget);
-    expect(find.text('Incident #31'), findsOneWidget);
+    expect(find.text('Incident #0031'), findsOneWidget);
     expect(find.text('Assigned'), findsOneWidget);
     verify(() => incidents.getById(31)).called(1);
   });
@@ -570,7 +557,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('report-success')), findsOneWidget);
-    expect(find.text('Report #43'), findsOneWidget);
+    expect(find.text('#0043'), findsOneWidget);
     verify(() => incidents.getMine(page: 1, limit: 5)).called(2);
   });
 
@@ -587,10 +574,7 @@ void main() {
     await _tapSubmit(tester);
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Your report was not received. You can send it again.'),
-      findsOneWidget,
-    );
+    expect(find.text('Report not sent. Try again.'), findsOneWidget);
     expect(_submitButton(tester).onPressed, isNotNull);
 
     await _dismissSnackBar(tester);
@@ -600,7 +584,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('report-success')), findsOneWidget);
-    expect(find.text('Report #44'), findsOneWidget);
+    expect(find.text('#0044'), findsOneWidget);
     verify(
       () => incidents.report(
         location: _point,
@@ -633,7 +617,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('report-location-map')), findsOneWidget);
-    expect(find.text('Accuracy ±12 m'), findsOneWidget);
+    expect(find.text('GPS accurate to about 12 m'), findsOneWidget);
     expect(calls, 2);
   });
 
@@ -655,12 +639,12 @@ void main() {
       TextDirection.rtl,
     );
     expect(find.text('الإبلاغ عن حادث'), findsOneWidget);
-    expect(find.text('الموقع'), findsOneWidget);
-    expect(find.text('الدقة ±12 م'), findsOneWidget);
-    expect(find.text('درجة الخطورة'), findsOneWidget);
-    expect(find.text('منخفض'), findsOneWidget);
-    expect(find.text('حرج'), findsOneWidget);
-    expect(find.text('الوصف'), findsWidgets);
+    expect(find.text('اسحب الدبوس للتعديل'), findsOneWidget);
+    expect(find.text('دقة GPS حوالي 12 م'), findsOneWidget);
+    expect(find.text('ما مدى الخطورة؟'), findsOneWidget);
+    expect(find.text('منخفض، قد يتفاقم'), findsOneWidget);
+    expect(find.text('خطر على الحياة'), findsOneWidget);
+    expect(find.text('ماذا يحدث؟'), findsOneWidget);
     expect(find.text('إرسال البلاغ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -1,104 +1,69 @@
-import 'dart:async';
-
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/error/failure.dart';
-import 'package:smart_dispatch_mobile/core/error/failure_messages.dart';
 import 'package:smart_dispatch_mobile/core/location/domain/location_fix.dart';
 import 'package:smart_dispatch_mobile/core/map/map_tile_provider.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_colors.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_radii.dart';
 import 'package:smart_dispatch_mobile/core/theme/app_spacing.dart';
+import 'package:smart_dispatch_mobile/core/theme/app_typography.dart';
+import 'package:smart_dispatch_mobile/core/widgets/app_banner.dart';
+import 'package:smart_dispatch_mobile/core/widgets/location_picker.dart';
 import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/providers/report_location_controller.dart';
 import 'package:smart_dispatch_mobile/features/citizen/presentation/report_location_state.dart';
-import 'package:smart_dispatch_mobile/features/citizen/presentation/widgets/report_location_map.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
-/// Location status and permission flow on the report screen.
+/// Location status, permission flow, and draggable-pin map on the report
+/// screen.
 class ReportLocationSection extends ConsumerWidget {
-  const ReportLocationSection({super.key, required this.enabled});
+  const ReportLocationSection({
+    super.key,
+    required this.enabled,
+    required this.pinPoint,
+    required this.onPinMoved,
+  });
 
   static const double lowAccuracyThresholdMeters = 50;
 
   final bool enabled;
+  final GeoPoint? pinPoint;
+  final ValueChanged<GeoPoint> onPinMoved;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final location = ref.watch(reportLocationControllerProvider);
     final controller = ref.read(reportLocationControllerProvider.notifier);
     final tileProvider = ref.watch(mapTileProviderProvider);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.reportLocationSectionTitle,
-          style: theme.textTheme.titleMedium,
+    return location.when(
+      loading: () => const _LocatingNotice(),
+      error: (error, _) => ErrorView(
+        failure: error is Failure ? error : UnexpectedFailure(cause: error),
+        onRetry: controller.refresh,
+      ),
+      data: (state) => switch (state) {
+        ReportLocationReady(:final fix) => _ReadyLocation(
+          fix: fix,
+          pinPoint: pinPoint ?? fix.point,
+          enabled: enabled,
+          tileProvider: tileProvider,
+          onPinMoved: onPinMoved,
         ),
-        const SizedBox(height: AppSpacing.sm),
-        location.when(
-          loading: () => const _LocatingNotice(),
-          error: (error, _) => ErrorView(
-            failure: error is Failure ? error : UnexpectedFailure(cause: error),
-            onRetry: controller.refresh,
-          ),
-          data: (state) => switch (state) {
-            ReportLocationReady(:final fix) => _ReadyLocation(
-              fix: fix,
-              enabled: enabled,
-              tileProvider: tileProvider,
-              onRefresh: controller.refresh,
-            ),
-            ReportLocationServiceDisabled() => _ActionCard(
-              message: l10n.reportLocationServiceOff,
-              actionLabel: l10n.reportLocationTurnOnAction,
-              actionKey: const Key('report-location-open-location-settings'),
-              onAction: enabled
-                  ? () => unawaited(
-                      _openSettings(context, controller.openLocationSettings),
-                    )
-                  : null,
-            ),
-            ReportLocationPermissionDenied() => _ActionCard(
-              message: l10n.reportLocationExplanation,
-              actionLabel: l10n.reportLocationAllowAction,
-              actionKey: const Key('report-location-allow'),
-              onAction: enabled
-                  ? () => unawaited(controller.requestPermission())
-                  : null,
-            ),
-            ReportLocationPermanentlyDenied() => _ActionCard(
-              message: l10n.reportLocationPermanentlyDenied,
-              actionLabel: l10n.reportLocationOpenSettings,
-              actionKey: const Key('report-location-open-settings'),
-              outlined: true,
-              onAction: enabled
-                  ? () => unawaited(
-                      _openSettings(context, controller.openAppSettings),
-                    )
-                  : null,
-            ),
-          },
+        ReportLocationServiceDisabled() => _NeededContent(
+          body: l10n.reportLocationServiceOff,
         ),
-      ],
+        ReportLocationPermissionDenied() => _NeededContent(
+          body: l10n.reportLocationNeededBody,
+        ),
+        ReportLocationPermanentlyDenied() => _NeededContent(
+          body: l10n.reportLocationBlockedBody,
+        ),
+      },
     );
-  }
-
-  Future<void> _openSettings(
-    BuildContext context,
-    Future<bool> Function() open,
-  ) async {
-    try {
-      await open();
-    } on Failure catch (failure) {
-      if (!context.mounted) return;
-      final l10n = AppLocalizations.of(context);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(failureMessage(failure, l10n))));
-    }
   }
 }
 
@@ -108,57 +73,60 @@ class _LocatingNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Row(
+    final colors = context.appColors;
+    return Container(
       key: const Key('report-location-loading'),
-      children: [
-        const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: Text(l10n.reportLocationLocating)),
-      ],
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: colors.line),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: colors.action,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              l10n.reportLocationLocating,
+              style: context.appTextStyles.body.copyWith(color: colors.ink2),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.message,
-    required this.actionLabel,
-    required this.actionKey,
-    required this.onAction,
-    this.outlined = false,
-  });
+/// `Location needed` content (Penpot): heading and explanation while
+/// location access is missing. The action itself is the docked button
+/// on the report screen, matching the board layout.
+class _NeededContent extends StatelessWidget {
+  const _NeededContent({required this.body});
 
-  final String message;
-  final String actionLabel;
-  final Key actionKey;
-  final VoidCallback? onAction;
-  final bool outlined;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.appColors;
+    final styles = context.appTextStyles;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(message),
-        const SizedBox(height: AppSpacing.sm),
-        SizedBox(
-          height: AppSpacing.touchTarget,
-          child: outlined
-              ? OutlinedButton(
-                  key: actionKey,
-                  onPressed: onAction,
-                  child: Text(actionLabel),
-                )
-              : FilledButton(
-                  key: actionKey,
-                  onPressed: onAction,
-                  child: Text(actionLabel),
-                ),
+        Text(
+          l10n.reportLocationNeededTitle,
+          style: styles.title.copyWith(color: colors.ink),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        Text(body, style: styles.body.copyWith(color: colors.ink2)),
       ],
     );
   }
@@ -167,54 +135,47 @@ class _ActionCard extends StatelessWidget {
 class _ReadyLocation extends StatelessWidget {
   const _ReadyLocation({
     required this.fix,
+    required this.pinPoint,
     required this.enabled,
     required this.tileProvider,
-    required this.onRefresh,
+    required this.onPinMoved,
   });
 
   final LocationFix fix;
+  final GeoPoint pinPoint;
   final bool enabled;
   final TileProvider tileProvider;
-  final VoidCallback onRefresh;
+  final ValueChanged<GeoPoint> onPinMoved;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final meters = fix.accuracyInMeters.round();
     final lowAccuracy =
         fix.accuracyInMeters > ReportLocationSection.lowAccuracyThresholdMeters;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ReportLocationMap(fix: fix, tileProvider: tileProvider),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.reportLocationAccuracy(meters),
-                key: const Key('report-location-accuracy'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            IconButton(
-              key: const Key('report-location-refresh'),
-              tooltip: l10n.reportLocationRefreshTooltip,
-              onPressed: enabled ? onRefresh : null,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-        if (lowAccuracy)
-          Text(
-            l10n.reportLocationLowAccuracyHint,
+        if (lowAccuracy) ...[
+          AppBanner(
             key: const Key('report-location-low-accuracy-hint'),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
-            ),
+            variant: AppBannerVariant.weakGps,
+            message: l10n.reportWeakGpsBanner,
           ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        LocationPicker(
+          gpsPoint: fix.point,
+          pinPoint: pinPoint,
+          accuracyMeters: fix.accuracyInMeters,
+          onPinMoved: onPinMoved,
+          tileProvider: tileProvider,
+          hintLabel: l10n.reportLocationHint,
+          accuracyLabel: l10n.reportLocationAccurateAbout(meters),
+          attributionLabel: l10n.mapOsmAttribution,
+          mapKey: const Key('report-location-map'),
+          enabled: enabled,
+        ),
       ],
     );
   }
