@@ -1,7 +1,7 @@
 import asyncio
 import json
 from pathlib import Path
-
+from stomp_client import StompClient
 import aiohttp
 
 
@@ -13,7 +13,7 @@ def load_config():
 class Operator:
 
     def __init__(self, number, config):
-
+        self.stomp = None
         self.number = number
 
         self.base_url = config["base_url"]
@@ -66,6 +66,28 @@ class Operator:
             f"Operator {self.number} authenticated. "
             f"User ID: {self.user_id}"
         )    
+
+
+    async def connect_websocket(self, session):
+
+        self.stomp = StompClient(
+            self.ws_url,
+            self.token
+        )
+
+        await self.stomp.connect(session)
+
+        print(
+            f"Operator {self.number}: WebSocket connected"
+        )
+
+        destination = f"/topic/operator.{self.user_id}"
+
+        await self.stomp.subscribe(destination)
+
+        print(
+            f"Operator {self.number}: SUBSCRIBE sent to {destination}"
+        )    
     @property
     def headers(self):
         return {
@@ -73,7 +95,25 @@ class Operator:
         }
     async def run(self, session):
 
-        await self.authenticate(session)        
+        await self.authenticate(session)
+
+        try:
+
+            await self.connect_websocket(session)
+
+            while True:
+
+                event = await self.stomp.receive_event()
+
+                print(
+                    f"Operator {self.number} received:",
+                    event
+                )
+
+        finally:
+
+            if self.stomp is not None:
+                await self.stomp.close()
 async def main():
 
     config = load_config()
@@ -85,12 +125,11 @@ async def main():
             for i in range(1, 6)
         ]
 
-        tasks = [
-            operator.run(session)
-            for operator in operators
-        ]
+        await asyncio.gather(
+            *(operator.run(session) for operator in operators)
+        )
 
-        await asyncio.gather(*tasks)
+
 
 
 if __name__ == "__main__":
