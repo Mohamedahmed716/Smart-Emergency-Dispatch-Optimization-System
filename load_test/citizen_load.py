@@ -159,6 +159,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Citizen load-test script")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH, help="path to shared config.json")
     parser.add_argument("--tier", choices=["baseline", "stress", "spike"], default="baseline")
+    parser.add_argument("--incidents", type=int, default=None, help="override number of incidents from config")
+    parser.add_argument("--window", type=float, default=None, help="override time window in seconds from config")
     parser.add_argument("--base-url", type=str, default=None, help="override base_url (e.g. http://192.168.1.10:8080/api)")
     parser.add_argument("--citizens", type=int, default=20, help="number of citizen accounts to use")
     parser.add_argument("--workers", type=int, default=64, help="max worker threads")
@@ -173,8 +175,8 @@ def main() -> None:
     base_url = (args.base_url or cfg["base_url"]).rstrip("/")
     city_area = cfg["city_area"]
     tier_cfg = cfg["tiers"][args.tier]
-    total_incidents = tier_cfg["incidents"]
-    window_seconds = tier_cfg["window_seconds"]
+    total_incidents = args.incidents if args.incidents is not None else tier_cfg["incidents"]
+    window_seconds = args.window if args.window is not None else tier_cfg["window_seconds"]
 
     admin_cfg = cfg["accounts"]["admin"]
     admin_hdr = auth_header(base_url, admin_cfg["email"], admin_cfg["password"])
