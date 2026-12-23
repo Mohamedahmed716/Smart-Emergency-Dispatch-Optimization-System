@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reset data only (D2-D): locked deletes, admins kept, schema untouched. Usage: reset_db.sh [--config PATH]
+# Reset data only: locked deletes, admins kept, schema untouched. Usage: reset_db.sh [--config PATH]
 # Stop on any error, unset variable, or failed command in a pipeline.
 set -euo pipefail
 # Default config is proofs/config.json (one level up from this script's folder).
