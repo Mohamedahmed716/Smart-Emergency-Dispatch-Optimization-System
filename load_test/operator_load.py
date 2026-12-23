@@ -22,27 +22,27 @@ def load_config():
 class Operator:
 
     def __init__(self, number, config, road_network): 
-        self.stomp = None
-        self.number = number
+        self.stomp = None  #each operator will have StompClient which have its websocket connection it take jwt and ws_url
+        self.number = number #number of use in simulation
 
-        self.base_url = config["base_url"]
-        self.ws_url = config["ws_url"]
+        self.base_url = config["base_url"]  #http://localhost:8080/api from config
+        self.ws_url = config["ws_url"]   #websocket 
 
         prefix = config["accounts"]["operator_prefix"]
 
-        self.name = f"Load Operator {number}"
-        self.email = f"{prefix}{number}@loadtest.local"
-        self.password = config["accounts"]["default_password"]
+        self.name = f"Load Operator {number}" #name 
+        self.email = f"{prefix}{number}@loadtest.local" #email for operator
+        self.password = config["accounts"]["default_password"] #password for operator 
 
-        self.token = None
-        self.user_id = None
-        self.city_area = config["city_area"]
+        self.token = None #jwt token
+        self.user_id = None #true id get after login or sighup 
+        # self.city_area = config["city_area"]
 
-        self.lat = None
-        self.lng = None
-        self.road_network = road_network
+        self.lat = None #current lat 
+        self.lng = None #current lng
+        self.road_network = road_network #this is object from road_network will used to get 
 
-        self.simulation = config["simulation"]
+        self.simulation = config["simulation"]  #settings like speed rate to send locations time to solve
 
         self.speed = self.simulation["operator_speed_mps"]
         
@@ -50,8 +50,8 @@ class Operator:
         
         self.movement = None
         
-        self.current_assignment = None
-    async def authenticate(self, session):
+        self.current_assignment = None #if none mean available 
+    async def authenticate(self, session): #this make authenticate register then login
 
         credentials = {
             "email": self.email,
@@ -91,7 +91,7 @@ class Operator:
             f"User ID: {self.user_id}"
         )    
 
-
+ #use stompClient class from stomp_client.py each one use it to make websocket connection by send ws_url and jwt token and ClientSession session to meke websocket connection 
     async def connect_websocket(self, session):
 
         self.stomp = StompClient(
@@ -107,11 +107,12 @@ class Operator:
 
         destination = f"/topic/operator.{self.user_id}"
 
-        await self.stomp.subscribe(destination)
+        await self.stomp.subscribe(destination) #each one subscribe on its topic to recieve from server on it 
 
         print(
             f"Operator {self.number}: SUBSCRIBE sent to {destination}"
         )    
+        #to get jwt token in each request
     @property
     def headers(self):
         return {
@@ -186,15 +187,15 @@ class Operator:
                 )
 
                 await asyncio.sleep(delay)
-    async def set_initial_location(self, session):
+    async def set_initial_location(self, session): #get random intial position for every operator from graph
 
-        self.current_node = self.road_network.random_node()
+        self.current_node = self.road_network.random_node()#get random location from graph (road_network.py)
 
         self.lat, self.lng = self.road_network.coordinates(
             self.current_node
         )
 
-        async with session.patch(
+        async with session.patch( #make request to server by the current position
             f"{self.base_url}/operators/me/location",
             headers=self.headers,
             json={
@@ -209,7 +210,7 @@ class Operator:
             f"Operator {self.number}: "
             f"Initial location ({self.lat:.6f}, {self.lng:.6f})"
         )
-    async def go_on_duty(self, session):
+    async def go_on_duty(self, session): #change to avaliable status
 
         async with session.patch(
             f"{self.base_url}/operators/me/status",
@@ -225,7 +226,7 @@ class Operator:
             f"Operator {self.number}: "
             f"Status = {data['status']}"
         )   
-    def create_patrol_route(self):
+    def create_patrol_route(self): #to create patrol to make availabe operators move always
 
         target = self.road_network.random_node()
 
@@ -236,19 +237,19 @@ class Operator:
         route = self.road_network.shortest_path(
             self.current_node,
             target
-        )
+        )#list of nodes to target 
 
         self.movement = RouteMovement(
             self.road_network,
             route
-        )
+        )  #have current index and distance he make in this patrol
 
         print(
             f"Operator {self.number}: "
             f"New patrol route, "
             f"{self.road_network.route_distance(route):.2f} meters"
         )
-    async def send_location(self):
+    async def send_location(self): #using websocket to send location 
 
         await self.stomp.send(
             "/app/operator.location",
@@ -257,6 +258,7 @@ class Operator:
                 "lng": self.lng
             }
         )
+   
     async def movement_loop(self, session):
 
         if (
@@ -277,7 +279,7 @@ class Operator:
                 self.simulation["location_update_interval_max_s"]
             )
 
-            await asyncio.sleep(interval)
+            await asyncio.sleep(interval) #if we make move ment 
 
             now = time.monotonic()
 
@@ -315,8 +317,8 @@ class Operator:
 
                     self.create_patrol_route()
 
-                previous_time = time.monotonic()
-    async def listen_for_events(self):
+                previous_time = time.monotonic() # to get new time from solve of assigment
+    async def listen_for_events(self):  #listen from backend for comming incident
 
         while True:
 
@@ -343,8 +345,8 @@ class Operator:
 
                 self.create_assignment_route()
    
-    def create_assignment_route(self):
-
+    def create_assignment_route(self): #make route from the current position of operator to target node
+ #get the incident from assigment and then get its lat and lng 
         incident = self.current_assignment["incident"]
 
         target_node = self.road_network.nearest_node(
@@ -421,7 +423,7 @@ class Operator:
         )
 
 
-    async def complete_assignment(self, session):
+    async def complete_assignment(self, session): #this make the incident arrived then wait and make it resolved 
 
         assignment = self.current_assignment
 
@@ -451,12 +453,12 @@ class Operator:
         if (
             self.current_assignment is not None
             and self.current_assignment["id"] == assignment_id
-        ):
+        ):########################################################################################################################################################
 
             self.current_assignment = None
 
             self.create_patrol_route()
-    async def get_active_assignment(self, session):
+    async def get_active_assignment(self, session): #return the current assigment from backend (if connection brack)
 
         async with session.get(
             f"{self.base_url}/assignments/active",
@@ -469,7 +471,7 @@ class Operator:
             response.raise_for_status()
 
             return await response.json()
-    async def get_operator_state(self, session):
+    async def get_operator_state(self, session): #return the status and current position from backend 
 
         async with session.get(
             f"{self.base_url}/operators/me",
@@ -555,31 +557,31 @@ def parse_args():
     )
 
     parser.add_argument(
-        "--tier",
+        "--tier", #type of required test 
         choices=["baseline", "stress", "spike"],
         default="baseline"
     )
 
     parser.add_argument(
-        "--start",
+        "--start", #the number of first operator 
         type=int,
         default=1
     )
 
     parser.add_argument(
-        "--end",
+        "--end", #number of the last operator 
         type=int,
         default=None
     )
 
     parser.add_argument(
-        "--base-url",
+        "--base-url", #the base url of the backend 
         type=str,
         default=None
     )
 
     parser.add_argument(
-        "--ws-url",
+        "--ws-url", #the rul of websocket 
         type=str,
         default=None
     )
@@ -627,7 +629,7 @@ async def main():
     print("=" * 50)
 
     road_network = RoadNetwork(config)
-
+#number of connection to backend 
     connector = aiohttp.TCPConnector(
         limit=0,
         limit_per_host=0
@@ -644,7 +646,7 @@ async def main():
             Operator(i, config, road_network)
             for i in range(start, end + 1)
         ]
-        
+        #this make all operatos work concurrantly
         results = await asyncio.gather(
             *(operator.safe_run(session) for operator in operators),
             return_exceptions=True

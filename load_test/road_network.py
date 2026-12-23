@@ -69,7 +69,7 @@ class RoadNetwork:
         node = self.random_node()
 
         return self.coordinates(node)
-    def nearest_node(self, lat, lng):
+    def nearest_node(self, lat, lng): #get nernest node from certian position 
 
         return ox.distance.nearest_nodes(
             self.graph,
@@ -85,7 +85,7 @@ class RoadNetwork:
             weight="length",
             method="dijkstra"
         )
-    def route_distance(self, route):
+    def route_distance(self, route): #return the sum of distances of edges in the route
 
         return nx.path_weight(
             self.graph,
@@ -96,14 +96,14 @@ class RouteMovement:
 
     def __init__(self, road_network, route):
 
-        self.road_network = road_network
+        self.road_network = road_network #road_network class which he take from operator
         self.route = route
 
         self.current_index = 0
-        self.distance_on_edge = 0.0
+        self.distance_on_edge = 0.0 #the distance of operator in certian edge he make till now
 
         self.finished = len(route) <= 1
-    def current_edge_length(self):
+    def current_edge_length(self): #return the current lenth of edge (min as osmnx can have multie edges between two nodes)
 
         start = self.route[self.current_index]
         end = self.route[self.current_index + 1]
@@ -118,7 +118,7 @@ class RouteMovement:
             for edge in edges.values()
         )
   
-    def move(self, distance):
+    def move(self, distance): #move in current edge if distance > current edge go to new edge 
 
         while distance > 0 and not self.finished:
 
@@ -146,7 +146,7 @@ class RouteMovement:
 
         return self.position() 
 
-    def position(self):
+    def position(self): #to get lat lang
 
         if self.finished:
 
@@ -168,7 +168,7 @@ class RouteMovement:
         edge_length = self.current_edge_length()
 
         ratio = self.distance_on_edge / edge_length
-
+#interpolation
         lat = start_lat + ratio * (end_lat - start_lat)
 
         lng = start_lng + ratio * (end_lng - start_lng)
