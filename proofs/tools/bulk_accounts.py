@@ -27,7 +27,7 @@ def one_account(base_url, email, password, role, name):
         r = requests.post(f"{base_url}/auth/register",
                           json={"name": name, "email": email, "password": password, "role": role},
                           timeout=10)
-        if r.status_code == 200:
+        if r.status_code in (200, 201):  # register answers 201 Created (AuthController), not 200
             body, how = r.json(), "created"
 
         elif r.status_code == 409:  # already exists: login instead (setup_user's fallback, made explicit)

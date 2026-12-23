@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Reporting views. Executed on every app boot by DatabaseInitializer
--- (split on ';'), so every statement here must stay valid.
+-- (the initializer splits on semicolons), so every statement here must stay valid.
 -- Consumers: StatsRepository -> /api/stats -> admin panel (Member 2),
 -- and Member 5 proof scripts (verify / results) reading by SQL.
 -- =====================================================================
@@ -60,7 +60,7 @@ FROM operators;
 --                ('assigned' or 'arrived')
 --             2. else any assignment exists -> 'resolved'
 --             3. else -> 'pending'
---           There is no status column on incidents; this derivation
+--           There is no status column on incidents, and this derivation
 --           is the single source for the counts.
 --   Cols  : pending, assigned, arrived, resolved (counts).
 -- ---------------------------------------------------------------------
@@ -104,7 +104,7 @@ GROUP BY DATE_FORMAT(reported_at, '%Y-%m-%dT%H:00:00Z');
 -- v_double_assignment_check
 --   Grain : exactly ONE row.
 --   Cols  : double_assigned_operators = number of operators with
---           >1 active assignment; double_assigned_incidents = number
+--           >1 active assignment, double_assigned_incidents = number
 --           of incidents with >1 active assignment. Active = the
 --           generated status IN ('assigned','arrived').
 --   Use   : fast cross-check only (counts, not identities). Member 5's
@@ -134,7 +134,7 @@ SELECT
 --           zero missions - hence LEFT JOIN assignments).
 --   Cols  : operator_id,
 --           mission_count     - all assignments ever for this operator
---           mission_seconds   - SUM(assigned_at -> resolved_at);
+--           mission_seconds   - SUM(assigned_at -> resolved_at),
 --                               active missions count until NOW()
 --           account_age_seconds - NOW() - users.created_at.
 --                               *** PROXY DENOMINATOR *** The schema

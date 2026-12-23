@@ -5,8 +5,8 @@
     "host": "localhost",
     "port": 3306,
     "name": "dispatch",
-    "user": "add user",
-    "password": "add your password"
+    "user": "root",
+    "password": "012505"
   },
   "city_area": {
     "name": "Alexandria 2km x 2km",
