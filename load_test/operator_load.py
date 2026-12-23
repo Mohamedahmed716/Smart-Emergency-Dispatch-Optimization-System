@@ -396,29 +396,101 @@ class Operator:
 
 
 
+def parse_args():
 
+    parser = argparse.ArgumentParser(
+        description="Emergency Dispatch Operator Load Simulator"
+    )
 
+    parser.add_argument(
+        "--tier",
+        choices=["baseline", "stress", "spike"],
+        default="baseline"
+    )
 
+    parser.add_argument(
+        "--start",
+        type=int,
+        default=1
+    )
 
+    parser.add_argument(
+        "--end",
+        type=int,
+        default=None
+    )
 
+    parser.add_argument(
+        "--base-url",
+        type=str,
+        default=None
+    )
 
+    parser.add_argument(
+        "--ws-url",
+        type=str,
+        default=None
+    )
 
-
+    return parser.parse_args()
 
 
 
 
 async def main():
 
+    args = parse_args()
+
     config = load_config()
+
+    if args.base_url is not None:
+        config["base_url"] = args.base_url
+
+    if args.ws_url is not None:
+        config["ws_url"] = args.ws_url
+
+    tier = config["tiers"][args.tier]
+
+    start = args.start
+
+    end = (
+        args.end
+        if args.end is not None
+        else tier["operators"]
+    )
+
+    if start < 1 or end < start:
+        raise ValueError("Invalid operator range")
+
+    count = end - start + 1
+
+    print("=" * 50)
+
+    print(f"Tier: {args.tier}")
+    print(f"Operator range: {start} - {end}")
+    print(f"Total operators: {count}")
+    print(f"REST API: {config['base_url']}")
+    print(f"WebSocket: {config['ws_url']}")
+
+    print("=" * 50)
 
     road_network = RoadNetwork(config)
 
-    async with aiohttp.ClientSession() as session:
+    connector = aiohttp.TCPConnector(
+        limit=0,
+        limit_per_host=0
+    )
+
+    timeout = aiohttp.ClientTimeout(total=30)
+
+    async with aiohttp.ClientSession(
+        connector=connector,
+        timeout=timeout
+    ) as session:
 
         operators = [
             Operator(i, config, road_network)
-            for i in range(1, 6)
+            for i in range(start, end + 1)
         ]
 
         await asyncio.gather(
