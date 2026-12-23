@@ -4,6 +4,8 @@ from pathlib import Path
 from stomp_client import StompClient
 import aiohttp
 import random
+from road_network import RoadNetwork, RouteMovement
+import time
 
 
 def load_config():
@@ -13,7 +15,7 @@ def load_config():
         return json.load(file)
 class Operator:
 
-    def __init__(self, number, config):
+    def __init__(self, number, config, road_network): 
         self.stomp = None
         self.number = number
 
@@ -32,6 +34,17 @@ class Operator:
 
         self.lat = None
         self.lng = None
+        self.road_network = road_network
+
+        self.simulation = config["simulation"]
+
+        self.speed = self.simulation["operator_speed_mps"]
+        
+        self.current_node = None
+        
+        self.movement = None
+        
+        self.current_assignment = None
     async def authenticate(self, session):
 
         credentials = {
@@ -110,29 +123,27 @@ class Operator:
 
             await self.go_on_duty(session)
 
-            while True:
+            async with asyncio.TaskGroup() as group:
 
-                event = await self.stomp.receive_event()
+                group.create_task(
+                    self.movement_loop()
+                )
 
-                print(
-                    f"Operator {self.number} received:",
-                    event
+                group.create_task(
+                    self.listen_for_events()
                 )
 
         finally:
 
             if self.stomp is not None:
+
                 await self.stomp.close()
     async def set_initial_location(self, session):
 
-        self.lat = random.uniform(
-            self.city_area["lat_min"],
-            self.city_area["lat_max"]
-        )
+        self.current_node = self.road_network.random_node()
 
-        self.lng = random.uniform(
-            self.city_area["lng_min"],
-            self.city_area["lng_max"]
+        self.lat, self.lng = self.road_network.coordinates(
+            self.current_node
         )
 
         async with session.patch(
@@ -148,8 +159,8 @@ class Operator:
 
         print(
             f"Operator {self.number}: "
-            f"Location ({self.lat:.6f}, {self.lng:.6f})"
-        ) 
+            f"Initial location ({self.lat:.6f}, {self.lng:.6f})"
+        )
     async def go_on_duty(self, session):
 
         async with session.patch(
@@ -165,23 +176,111 @@ class Operator:
         print(
             f"Operator {self.number}: "
             f"Status = {data['status']}"
-        )               
+        )   
+    def create_patrol_route(self):
+
+        target = self.road_network.random_node()
+
+        while target == self.current_node:
+
+            target = self.road_network.random_node()
+
+        route = self.road_network.shortest_path(
+            self.current_node,
+            target
+        )
+
+        self.movement = RouteMovement(
+            self.road_network,
+            route
+        )
+
+        print(
+            f"Operator {self.number}: "
+            f"New patrol route, "
+            f"{self.road_network.route_distance(route):.2f} meters"
+        )
+    async def send_location(self):
+
+        await self.stomp.send(
+            "/app/operator.location",
+            {
+                "lat": self.lat,
+                "lng": self.lng
+            }
+        )
+    async def movement_loop(self):
+
+        self.create_patrol_route()
+
+        previous_time = time.monotonic()
+
+        while True:
+
+            interval = random.uniform(
+                self.simulation["location_update_interval_min_s"],
+                self.simulation["location_update_interval_max_s"]
+            )
+
+            await asyncio.sleep(interval)
+
+            now = time.monotonic()
+
+            elapsed = now - previous_time
+
+            previous_time = now
+
+            if self.current_assignment is None:
+
+                distance = self.speed * elapsed
+
+                self.lat, self.lng = self.movement.move(
+                    distance
+                )
+
+                if self.movement.finished:
+
+                    self.current_node = self.movement.route[-1]
+
+                    self.create_patrol_route()
+
+            await self.send_location()
+
+            print(
+                f"Operator {self.number}: "
+                f"Location ({self.lat:.6f}, {self.lng:.6f})"
+            )
+    async def listen_for_events(self):
+
+        while True:
+
+            event = await self.stomp.receive_event()
+
+            if event["event"] == "assignment:created":
+
+                self.current_assignment = event["data"]
+
+                print(
+                    f"Operator {self.number}: "
+                    f"Received assignment "
+                    f"{self.current_assignment['id']}"
+                )                                
 async def main():
 
     config = load_config()
 
+    road_network = RoadNetwork(config)
+
     async with aiohttp.ClientSession() as session:
 
         operators = [
-            Operator(i, config)
+            Operator(i, config, road_network)
             for i in range(1, 6)
         ]
 
         await asyncio.gather(
             *(operator.run(session) for operator in operators)
         )
-
-
 
 
 if __name__ == "__main__":
