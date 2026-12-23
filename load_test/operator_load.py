@@ -66,4 +66,32 @@ class Operator:
             f"Operator {self.number} authenticated. "
             f"User ID: {self.user_id}"
         )    
-            
+    @property
+    def headers(self):
+        return {
+            "Authorization": f"Bearer {self.token}"
+        }
+    async def run(self, session):
+
+        await self.authenticate(session)        
+async def main():
+
+    config = load_config()
+
+    async with aiohttp.ClientSession() as session:
+
+        operators = [
+            Operator(i, config)
+            for i in range(1, 6)
+        ]
+
+        tasks = [
+            operator.run(session)
+            for operator in operators
+        ]
+
+        await asyncio.gather(*tasks)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
