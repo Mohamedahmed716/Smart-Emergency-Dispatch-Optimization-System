@@ -3,8 +3,9 @@
 
 Each record is {"email", "password", "role", "userId", "token"} with a probe-verified
 token (live JWTs: never commit the file). Idempotent reruns reuse accounts. Exit 1 on
-config error or any failed account. Duty status/location are Member 4's step, not done here.
-Account names/passwords come from the config accounts block (decided D7).
+config error or any failed account. Duty status/location are the operator
+load script's step, not done here. Account names/passwords come from the
+config accounts block.
 """
 
 import argparse
