@@ -7,8 +7,8 @@ import com.dispatch.dto.UpdateOperatorStatusRequest;
 import com.dispatch.exception.BadRequestException;
 import com.dispatch.exception.ConflictException;
 import com.dispatch.exception.NotFoundException;
-import com.dispatch.repository.IncidentRepository;
 import com.dispatch.repository.OperatorRepository;
+import com.dispatch.websocket.OperatorLocationBuffer;
 import com.dispatch.websocket.RealtimeEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -19,41 +19,39 @@ import java.util.Set;
 @Service
 public class OperatorService {
 
-    private static final Set<String> ALLOWED_STATUSES = Set.of("off_duty", "available", "busy");
+    private static final Set<String> ALLOWED_STATUSES = Set.of("off_duty", "available", "on_mission", "busy");
 
     private final OperatorRepository operatorRepository;
-    private final IncidentRepository incidentRepository;
     private final DispatchService dispatchService;
     private final RealtimeEventPublisher realtimeEventPublisher;
+    private final OperatorLocationBuffer operatorLocationBuffer;
 
     public OperatorService(
             OperatorRepository operatorRepository,
-            IncidentRepository incidentRepository,
             DispatchService dispatchService,
-            RealtimeEventPublisher realtimeEventPublisher
+            RealtimeEventPublisher realtimeEventPublisher,
+            OperatorLocationBuffer operatorLocationBuffer
     ) {
         this.operatorRepository = operatorRepository;
-        this.incidentRepository = incidentRepository;
         this.dispatchService = dispatchService;
         this.realtimeEventPublisher = realtimeEventPublisher;
+        this.operatorLocationBuffer = operatorLocationBuffer;
     }
 
-    /**
-     * Retrieves an operator profile and active mission metadata by user ID.
-     */
     public OperatorResponse getOperator(long userId) {
-        return operatorRepository.findByUserId(userId)
+        OperatorResponse operator = operatorRepository.findByUserId(userId)
                 .orElseThrow(() -> new NotFoundException("OPERATOR_NOT_FOUND", "Operator not found"));
+        return operatorLocationBuffer.overlay(operator);
     }
 
-    /**
-     * Toggles an operator between available (on duty) and off_duty, rejecting changes while busy.
-     */
     public OperatorResponse updateStatus(long userId, UpdateOperatorStatusRequest request) {
+        operatorLocationBuffer.flushOne(userId);
         OperatorResponse current = getOperator(userId);
         String targetStatus = normalizeTargetStatus(request.status());
 
-        if ("busy".equals(current.status()) || current.activeAssignmentId() != null) {
+        if ("on_mission".equals(current.status())
+                || "busy".equals(current.status())
+                || current.activeAssignmentId() != null) {
             throw new ConflictException("OPERATOR_BUSY", "Cannot change duty status while assigned to an active incident");
         }
 
@@ -71,29 +69,25 @@ public class OperatorService {
         return current;
     }
 
-    /**
-     * Updates an operator's GPS location, broadcasts to the admin map, and triggers dispatch if idle and available.
-     */
     public void updateLocation(long userId, UpdateLocationRequest request) {
-        getOperator(userId);
-        operatorRepository.updateLocation(userId, request.lat(), request.lng());
-
-        OperatorResponse updated = getOperator(userId);
-        realtimeEventPublisher.publishOperatorLocationUpdated(updated);
-
-        if ("available".equals(updated.status()) && incidentRepository.hasPendingIncidents()) {
-            dispatchService.dispatchOne();
-        }
+        operatorLocationBuffer.record(userId, request.lat(), request.lng());
     }
 
-    /**
-     * Lists operators with optional status filtering for the admin map.
-     */
     public PagedResponse<OperatorResponse> getAllOperators(String status, int page, int limit) {
-        List<String> statuses = ServiceValidation.parseAllowedStatuses(status, ALLOWED_STATUSES);
+        List<String> rawStatuses = ServiceValidation.parseAllowedStatuses(status, ALLOWED_STATUSES);
+        List<String> statuses = rawStatuses.stream()
+                .map(s -> "busy".equals(s) ? "on_mission" : s)
+                .distinct()
+                .toList();
         int validPage = ServiceValidation.normalizePage(page);
         int validLimit = ServiceValidation.normalizeLimit(limit, 200);
-        return operatorRepository.findAll(statuses, validPage, validLimit);
+        PagedResponse<OperatorResponse> pageResult = operatorRepository.findAll(statuses, validPage, validLimit);
+        return new PagedResponse<>(
+                operatorLocationBuffer.overlayAll(pageResult.items()),
+                pageResult.page(),
+                pageResult.limit(),
+                pageResult.total()
+        );
     }
 
     private String normalizeTargetStatus(String rawStatus) {

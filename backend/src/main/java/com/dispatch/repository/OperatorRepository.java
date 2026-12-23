@@ -1,5 +1,6 @@
 package com.dispatch.repository;
 
+import com.dispatch.dto.OperatorLocationUpdate;
 import com.dispatch.dto.OperatorResponse;
 import com.dispatch.dto.PagedResponse;
 import org.springframework.jdbc.core.RowMapper;
@@ -14,11 +15,6 @@ import java.util.Optional;
 @Repository
 public class OperatorRepository {
 
-    /**
-     * duty_status values: 'off_duty', 'available', 'on_mission'.
-     * The unique index on assignments guarantees at most one active (unresolved) assignment per operator,
-     * so the LEFT JOIN never multiplies rows.
-     */
     private static final String FROM_CLAUSE = """
             FROM operators o
             JOIN users u ON u.user_id = o.operator_id
@@ -51,7 +47,7 @@ public class OperatorRepository {
                 rs.getString("duty_status"),
                 rs.getBigDecimal("current_lat"),
                 rs.getBigDecimal("current_lng"),
-                null, // operators.updated_at no longer exists in the schema
+                null,
                 activeAssignmentId,
                 activeIncidentId
         );
@@ -63,7 +59,6 @@ public class OperatorRepository {
         this.namedJdbc = namedJdbc;
     }
 
-    /** badge_code is NOT NULL in the new schema, so it must be supplied. */
     public void createForUser(long userId, String badgeCode) {
         namedJdbc.update(
                 "INSERT INTO operators (operator_id, badge_code, duty_status) VALUES (:userId, :badgeCode, 'off_duty')",
@@ -124,6 +119,22 @@ public class OperatorRepository {
                         .addValue("lat", lat)
                         .addValue("lng", lng)
                         .addValue("userId", userId)
+        );
+    }
+
+    public void batchUpdateLocations(List<OperatorLocationUpdate> updates) {
+        if (updates.isEmpty()) {
+            return;
+        }
+        namedJdbc.getJdbcTemplate().batchUpdate(
+                "UPDATE operators SET current_lat = ?, current_lng = ? WHERE operator_id = ?",
+                updates,
+                500,
+                (ps, u) -> {
+                    ps.setBigDecimal(1, u.lat());
+                    ps.setBigDecimal(2, u.lng());
+                    ps.setLong(3, u.userId());
+                }
         );
     }
 

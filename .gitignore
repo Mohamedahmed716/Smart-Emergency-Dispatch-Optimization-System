@@ -1,6 +1,9 @@
 .idea
 backend/target
 .env
+proofs/data/accounts.json
+__pycache__/
+
 venv
 backend/src/main/resources/application.properties
 load_test/__pycache__

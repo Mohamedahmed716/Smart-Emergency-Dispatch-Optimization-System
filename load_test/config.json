@@ -3,7 +3,7 @@
   "ws_url": "ws://localhost:8080/ws",
 
   "city_area": {
-    "name": "Alexandria",
+    "name": "Alexandria 2km x 2km",
     "lat_min": 31.20,
     "lat_max": 31.218,
     "lng_min": 29.90,
@@ -39,7 +39,7 @@
 
   "accounts": {
     "admin": {
-      "email": "addmin@dispatch.local",
+      "email": "admin@dispatch.local",
       "password": "Admin123!"
     },
     "citizen_prefix": "load_citizen",

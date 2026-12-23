@@ -1,0 +1,63 @@
+{
+  "base_url": "http://localhost:8080/api",
+  "ws_url": "ws://localhost:8080/ws",
+  "db" : {
+    "host": "localhost",
+    "port": 3306,
+    "name": "dispatch",
+    "user": "root",
+    "password": "012505"
+  },
+  "city_area": {
+    "name": "Alexandria 2km x 2km",
+    "lat_min": 31.20,
+    "lat_max": 31.218,
+    "lng_min": 29.90,
+    "lng_max": 29.921
+  },
+  "simulation": {
+    "operator_speed_kmh": 120,
+    "operator_speed_mps": 33.33,
+    "location_update_interval_min_s": 2.0,
+    "location_update_interval_max_s": 3.0,
+    "on_scene_time_min_s": 0.0,
+    "on_scene_time_max_s": 2.0
+  },
+  "tiers": {
+    "baseline": {
+      "operators": 100,
+      "incidents": 1000,
+      "window_seconds": 300
+    },
+    "stress": {
+      "operators": 500,
+      "incidents": 5000,
+      "window_seconds": 300
+    },
+    "spike": {
+      "operators": 1000,
+      "incidents": 1000,
+      "window_seconds": 30
+    }
+  },
+  "accounts": {
+    "admin": {
+      "email": "admin@dispatch.local",
+      "password": "Admin123!"
+    },
+    "citizen_prefix": "load_citizen",
+    "operator_email_format": "op_%04d@loadtest.local",
+    "default_password": "Pass123!"
+  },
+  "files": {
+    "accounts_file": "proofs/data/accounts.json",
+    "streets_file": "proofs/data/streets.json",
+    "results_dir": "proofs/results",
+    "schema_files": [
+      "backend/src/main/resources/db/01_tables.sql",
+      "backend/src/main/resources/db/02_views.sql",
+      "backend/src/main/resources/db/03_triggers.sql",
+      "backend/src/main/resources/db/04_procedures.sql"
+    ]
+  }
+}
