@@ -1,3 +1,5 @@
 .idea
 backend/target
 .env
+proofs/data/accounts.json
+__pycache__/
