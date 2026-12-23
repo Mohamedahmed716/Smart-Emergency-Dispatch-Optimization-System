@@ -7,7 +7,13 @@ import random
 from road_network import RoadNetwork, RouteMovement
 import time
 import argparse
+import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s"
+)
 
+logger = logging.getLogger(__name__)
 def load_config():
     path = Path(__file__).with_name("config.json")
 
@@ -138,6 +144,24 @@ class Operator:
             if self.stomp is not None:
 
                 await self.stomp.close()
+    async def safe_run(self, session):
+
+        try:
+
+            await self.run(session)
+
+        except asyncio.CancelledError:
+
+            raise
+
+        except Exception:
+
+            logger.exception(
+                "Operator %s failed",
+                self.number
+            )
+
+            raise                
     
     async def set_initial_location(self, session):
 
@@ -492,11 +516,19 @@ async def main():
             Operator(i, config, road_network)
             for i in range(start, end + 1)
         ]
-
-        await asyncio.gather(
-            *(operator.run(session) for operator in operators)
+        
+        results = await asyncio.gather(
+            *(operator.safe_run(session) for operator in operators),
+            return_exceptions=True
         )
-
+        
+        failed = sum(
+            isinstance(result, BaseException)
+            for result in results
+        )
+        
+        print(f"Failed operators: {failed}/{len(operators)}")
+        
 
 if __name__ == "__main__":
     asyncio.run(main())
