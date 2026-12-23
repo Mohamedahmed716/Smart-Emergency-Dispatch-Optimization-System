@@ -6,7 +6,7 @@ import aiohttp
 import random
 from road_network import RoadNetwork, RouteMovement
 import time
-
+import argparse
 
 def load_config():
     path = Path(__file__).with_name("config.json")
@@ -126,7 +126,7 @@ class Operator:
             async with asyncio.TaskGroup() as group:
 
                 group.create_task(
-                    self.movement_loop()
+                    self.movement_loop(session)
                 )
 
                 group.create_task(
@@ -138,6 +138,7 @@ class Operator:
             if self.stomp is not None:
 
                 await self.stomp.close()
+    
     async def set_initial_location(self, session):
 
         self.current_node = self.road_network.random_node()
@@ -209,9 +210,11 @@ class Operator:
                 "lng": self.lng
             }
         )
-    async def movement_loop(self):
+    async def movement_loop(self, session):
 
-        self.create_patrol_route()
+        if self.movement is None:
+
+            self.create_patrol_route()
 
         previous_time = time.monotonic()
 
@@ -230,26 +233,41 @@ class Operator:
 
             previous_time = now
 
-            if self.current_assignment is None:
+            distance = self.speed * elapsed
 
-                distance = self.speed * elapsed
-
-                self.lat, self.lng = self.movement.move(
-                    distance
-                )
-
-                if self.movement.finished:
-
-                    self.current_node = self.movement.route[-1]
-
-                    self.create_patrol_route()
+            self.lat, self.lng = self.movement.move(
+                distance
+            )
 
             await self.send_location()
 
+            if self.current_assignment is None:
+
+                status = "PATROLLING"
+
+            else:
+
+                status = "ON_MISSION"
+
             print(
                 f"Operator {self.number}: "
-                f"Location ({self.lat:.6f}, {self.lng:.6f})"
+                f"{status} | "
+                f"({self.lat:.6f}, {self.lng:.6f})"
             )
+
+            if self.movement.finished:
+
+                self.current_node = self.movement.route[-1]
+
+                if self.current_assignment is not None:
+
+                    await self.complete_assignment(session)
+
+                else:
+
+                    self.create_patrol_route()
+
+                previous_time = time.monotonic()
     async def listen_for_events(self):
 
         while True:
@@ -264,7 +282,132 @@ class Operator:
                     f"Operator {self.number}: "
                     f"Received assignment "
                     f"{self.current_assignment['id']}"
-                )                                
+                )
+
+                self.create_assignment_route()
+    def create_assignment_route(self):
+
+        incident = self.current_assignment["incident"]
+
+        target_node = self.road_network.nearest_node(
+            incident["lat"],
+            incident["lng"]
+        )
+
+        if self.movement is not None and not self.movement.finished:
+
+            index = self.movement.current_index
+
+            start = self.movement.route[index]
+            next_node = self.movement.route[index + 1]
+
+            distance_on_edge = self.movement.distance_on_edge
+
+            route = [start] + self.road_network.shortest_path(
+                next_node,
+                target_node
+            )
+
+            self.movement = RouteMovement(
+                self.road_network,
+                route
+            )
+
+            self.movement.distance_on_edge = distance_on_edge
+
+        else:
+
+            route = self.road_network.shortest_path(
+                self.current_node,
+                target_node
+            )
+
+            self.movement = RouteMovement(
+                self.road_network,
+                route
+            )
+
+        print(
+            f"Operator {self.number}: "
+            f"Driving to incident {incident['id']}"
+        )
+
+    async def mark_arrived(self, session, assignment_id):
+
+        async with session.patch(
+            f"{self.base_url}/assignments/{assignment_id}/arrive",
+            headers=self.headers
+        ) as response:
+
+            response.raise_for_status()
+
+        print(
+            f"Operator {self.number}: "
+            f"Arrived at assignment {assignment_id}"
+        )
+
+
+
+    async def mark_resolved(self, session, assignment_id):
+
+        async with session.patch(
+            f"{self.base_url}/assignments/{assignment_id}/resolve",
+            headers=self.headers
+        ) as response:
+
+            response.raise_for_status()
+
+        print(
+            f"Operator {self.number}: "
+            f"Resolved assignment {assignment_id}"
+        )
+
+
+    async def complete_assignment(self, session):
+
+        assignment_id = self.current_assignment["id"]
+
+        await self.mark_arrived(
+            session,
+            assignment_id
+        )
+
+        on_scene_time = random.uniform(
+            self.simulation["on_scene_time_min_s"],
+            self.simulation["on_scene_time_max_s"]
+        )
+
+        await asyncio.sleep(on_scene_time)
+
+        await self.mark_resolved(
+            session,
+            assignment_id
+        )
+
+        if (
+            self.current_assignment is not None
+            and self.current_assignment["id"] == assignment_id
+        ):
+
+            self.current_assignment = None
+
+            self.create_patrol_route()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 async def main():
 
     config = load_config()
