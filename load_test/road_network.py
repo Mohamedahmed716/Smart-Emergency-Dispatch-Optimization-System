@@ -92,35 +92,162 @@ class RoadNetwork:
             route,
             weight="length"
         )
+class RouteMovement:
+
+    def __init__(self, road_network, route):
+
+        self.road_network = road_network
+        self.route = route
+
+        self.current_index = 0
+        self.distance_on_edge = 0.0
+
+        self.finished = len(route) <= 1
+    def current_edge_length(self):
+
+        start = self.route[self.current_index]
+        end = self.route[self.current_index + 1]
+
+        edges = self.road_network.graph.get_edge_data(
+            start,
+            end
+        )
+
+        return min(
+            edge["length"]
+            for edge in edges.values()
+        )
+  
+    def move(self, distance):
+
+        while distance > 0 and not self.finished:
+
+            edge_length = self.current_edge_length()
+
+            remaining = edge_length - self.distance_on_edge
+
+            if distance < remaining:
+
+                self.distance_on_edge += distance
+
+                distance = 0
+
+            else:
+
+                distance -= remaining
+
+                self.current_index += 1
+
+                self.distance_on_edge = 0.0
+
+                if self.current_index >= len(self.route) - 1:
+
+                    self.finished = True
+
+        return self.position() 
+
+    def position(self):
+
+        if self.finished:
+
+            return self.road_network.coordinates(
+                self.route[-1]
+            )
+
+        start_node = self.route[self.current_index]
+        end_node = self.route[self.current_index + 1]
+
+        start_lat, start_lng = (
+            self.road_network.coordinates(start_node)
+        )
+
+        end_lat, end_lng = (
+            self.road_network.coordinates(end_node)
+        )
+
+        edge_length = self.current_edge_length()
+
+        ratio = self.distance_on_edge / edge_length
+
+        lat = start_lat + ratio * (end_lat - start_lat)
+
+        lng = start_lng + ratio * (end_lng - start_lng)
+
+        return lat, lng
+
+
+
+
+
+
+
+
+
 if __name__ == "__main__":
 
     import json
+    import time
 
-    config_path = Path(__file__).with_name(
-        "config.json"
-    )
+    config_path = Path(__file__).with_name("config.json")
 
     with config_path.open("r") as file:
         config = json.load(file)
 
     roads = RoadNetwork(config)
 
-    print("Nodes:", roads.graph.number_of_nodes())
-    print("Edges:", roads.graph.number_of_edges())
-
     start = roads.random_node()
+
     target = roads.random_node()
+
+    while target == start:
+        target = roads.random_node()
 
     route = roads.shortest_path(start, target)
 
     distance = roads.route_distance(route)
 
-    print("Start:", roads.coordinates(start))
-    print("Target:", roads.coordinates(target))
-
-    print("Route nodes:", len(route))
-    print(f"Distance: {distance:.2f} meters")
-
     speed = config["simulation"]["operator_speed_mps"]
 
-    print(f"Travel time: {distance / speed:.2f} seconds")    
+    movement = RouteMovement(roads, route)
+
+    print("Start:", roads.coordinates(start))
+    print("Target:", roads.coordinates(target))
+    print(f"Distance: {distance:.2f} meters")
+    print(f"Expected time: {distance / speed:.2f} seconds")
+
+    print("\nMovement started...\n")
+
+    started_at = time.monotonic()
+    previous_time = started_at
+
+    while not movement.finished:
+
+        interval = random.uniform(
+            config["simulation"]["location_update_interval_min_s"],
+            config["simulation"]["location_update_interval_max_s"]
+        )
+
+        remaining_distance = (
+            distance - (previous_time - started_at) * speed
+        )
+
+        time.sleep(min(interval, max(0, remaining_distance / speed)))
+
+        now = time.monotonic()
+
+        elapsed = now - previous_time
+
+        travel_distance = speed * elapsed
+
+        lat, lng = movement.move(travel_distance)
+
+        print(
+            f"Moved: {travel_distance:.2f} m | "
+            f"Location: ({lat:.6f}, {lng:.6f})"
+        )
+
+        previous_time = now
+
+    print("\nDestination reached!")
+    print("Final location:", movement.position())
+    print(f"Actual time: {time.monotonic() - started_at:.2f} seconds")
