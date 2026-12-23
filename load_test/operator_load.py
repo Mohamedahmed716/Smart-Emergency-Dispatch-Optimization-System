@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from stomp_client import StompClient
 import aiohttp
+import random
 
 
 def load_config():
@@ -27,6 +28,10 @@ class Operator:
 
         self.token = None
         self.user_id = None
+        self.city_area = config["city_area"]
+
+        self.lat = None
+        self.lng = None
     async def authenticate(self, session):
 
         credentials = {
@@ -101,6 +106,10 @@ class Operator:
 
             await self.connect_websocket(session)
 
+            await self.set_initial_location(session)
+
+            await self.go_on_duty(session)
+
             while True:
 
                 event = await self.stomp.receive_event()
@@ -114,6 +123,49 @@ class Operator:
 
             if self.stomp is not None:
                 await self.stomp.close()
+    async def set_initial_location(self, session):
+
+        self.lat = random.uniform(
+            self.city_area["lat_min"],
+            self.city_area["lat_max"]
+        )
+
+        self.lng = random.uniform(
+            self.city_area["lng_min"],
+            self.city_area["lng_max"]
+        )
+
+        async with session.patch(
+            f"{self.base_url}/operators/me/location",
+            headers=self.headers,
+            json={
+                "lat": self.lat,
+                "lng": self.lng
+            }
+        ) as response:
+
+            response.raise_for_status()
+
+        print(
+            f"Operator {self.number}: "
+            f"Location ({self.lat:.6f}, {self.lng:.6f})"
+        ) 
+    async def go_on_duty(self, session):
+
+        async with session.patch(
+            f"{self.base_url}/operators/me/status",
+            headers=self.headers,
+            json={"status": "available"}
+        ) as response:
+
+            response.raise_for_status()
+
+            data = await response.json()
+
+        print(
+            f"Operator {self.number}: "
+            f"Status = {data['status']}"
+        )               
 async def main():
 
     config = load_config()

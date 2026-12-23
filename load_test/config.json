@@ -39,7 +39,7 @@
 
   "accounts": {
     "admin": {
-      "email": "admin@dispatch.local",
+      "email": "addmin@dispatch.local",
       "password": "Admin123!"
     },
     "citizen_prefix": "load_citizen",
