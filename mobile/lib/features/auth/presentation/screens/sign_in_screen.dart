@@ -12,6 +12,7 @@ import 'package:smart_dispatch_mobile/core/widgets/app_banner.dart';
 import 'package:smart_dispatch_mobile/core/widgets/app_button.dart';
 import 'package:smart_dispatch_mobile/core/widgets/app_text_field.dart';
 import 'package:smart_dispatch_mobile/core/widgets/language_switch.dart';
+import 'package:smart_dispatch_mobile/core/widgets/server_address_dialog.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/auth_submit_result.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/session_expired_notice.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/sign_in_controller.dart';
@@ -102,6 +103,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               .read(appPreferencesProvider.notifier)
                               .setLocale(locale),
                         ),
+                      ),
+                    ),
+                    // Backend address override: reachable before sign-in
+                    // so a phone can be pointed at the demo backend
+                    // (backend laptop's LAN address) without a rebuild.
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        key: const Key('sign-in-server-address'),
+                        onPressed: () =>
+                            unawaited(showServerAddressDialog(context)),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: styles.meta,
+                        ),
+                        child: Text(l10n.serverAddressLabel),
                       ),
                     ),
                     if (expired) ...[

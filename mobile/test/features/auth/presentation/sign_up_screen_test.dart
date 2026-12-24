@@ -217,6 +217,15 @@ void main() {
     expect(passwordField.controller?.text, 'secret12');
   });
 
+  testWidgets('offers the backend address override', (tester) async {
+    await pumpApp(tester, repository);
+
+    await tester.tap(find.byKey(const Key('sign-up-server-address')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('server-address-field')), findsOneWidget);
+  });
+
   testWidgets('navigates to sign in', (tester) async {
     await pumpApp(tester, repository);
 

@@ -2,10 +2,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Demo build: the backend runs over plain HTTP on the local
+         network (its LAN address is set at runtime on the device), so
+         cleartext must be allowed in release too. Remove this and use
+         HTTPS before any real deployment. -->
     <application
         android:label="Smart Dispatch"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

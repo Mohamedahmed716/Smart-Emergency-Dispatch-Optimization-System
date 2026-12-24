@@ -12,6 +12,7 @@ import 'package:smart_dispatch_mobile/core/widgets/app_button.dart';
 import 'package:smart_dispatch_mobile/core/widgets/app_text_field.dart';
 import 'package:smart_dispatch_mobile/core/widgets/language_switch.dart';
 import 'package:smart_dispatch_mobile/core/widgets/role_choice.dart';
+import 'package:smart_dispatch_mobile/core/widgets/server_address_dialog.dart';
 import 'package:smart_dispatch_mobile/features/auth/domain/entities/user_role.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/auth_submit_result.dart';
 import 'package:smart_dispatch_mobile/features/auth/presentation/providers/sign_up_controller.dart';
@@ -106,6 +107,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                               .read(appPreferencesProvider.notifier)
                               .setLocale(locale),
                         ),
+                      ),
+                    ),
+                    // Backend address override: reachable before
+                    // sign-up so a phone can be pointed at the demo
+                    // backend without a rebuild.
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        key: const Key('sign-up-server-address'),
+                        onPressed: () =>
+                            unawaited(showServerAddressDialog(context)),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: styles.meta,
+                        ),
+                        child: Text(l10n.serverAddressLabel),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),

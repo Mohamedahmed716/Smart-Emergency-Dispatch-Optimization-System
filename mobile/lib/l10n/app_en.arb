@@ -967,6 +967,30 @@
       }
     }
   },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Cancel button label used in dialogs."
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Save button label used in dialogs."
+  },
+  "serverAddressLabel": "Backend address",
+  "@serverAddressLabel": {
+    "description": "Label for the runtime backend address override (demo/local network)."
+  },
+  "serverAddressHint": "http://192.168.137.1:8080",
+  "@serverAddressHint": {
+    "description": "Example backend address shown as a hint."
+  },
+  "serverAddressUseDefault": "Use default",
+  "@serverAddressUseDefault": {
+    "description": "Action that clears the backend address override."
+  },
+  "serverAddressSaved": "Backend address saved",
+  "@serverAddressSaved": {
+    "description": "Confirmation shown after saving a backend address override."
+  },
   "roleCitizen": "Citizen",
   "@roleCitizen": {
     "description": "Role label for Citizen."
