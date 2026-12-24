@@ -1,5 +1,3 @@
-.idea
-backend/target
 .env
 proofs/data/accounts.json
 __pycache__/
@@ -9,3 +7,9 @@ backend/src/main/resources/application.properties
 load_test/__pycache__
 load_test/cache
 load_test/alexandria_roads.graphml
+.idea
+.vscode/
+.agents/
+.claude/
+.codex/
+.opencode/

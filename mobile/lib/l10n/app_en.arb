@@ -1,0 +1,978 @@
+{
+  "appTitle": "Smart Dispatch",
+  "@appTitle": {
+    "description": "Application name shown in the system task switcher and app bar."
+  },
+  "loading": "Loading...",
+  "@loading": {
+    "description": "Generic label shown while content is loading."
+  },
+  "restoringSession": "Restoring your session...",
+  "@restoringSession": {
+    "description": "Shown on the splash screen while the stored session is verified with the server."
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Label of a button that repeats a failed request."
+  },
+  "errorTitle": "Something went wrong",
+  "@errorTitle": {
+    "description": "Heading shown above a localized failure message."
+  },
+  "signInTitle": "Sign in",
+  "@signInTitle": {
+    "description": "Title of the sign-in screen used while authentication is not implemented yet."
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Label and tooltip of the action that ends the current session."
+  },
+  "citizenHomeTitle": "Citizen home",
+  "@citizenHomeTitle": {
+    "description": "Title of the citizen home screen."
+  },
+  "citizenHomeEmpty": "No incidents to show yet.",
+  "@citizenHomeEmpty": {
+    "description": "Empty state of the citizen home screen."
+  },
+  "operatorHomeTitle": "Operator home",
+  "@operatorHomeTitle": {
+    "description": "Title of the operator home screen."
+  },
+  "operatorHomeEmpty": "No assignments right now.",
+  "@operatorHomeEmpty": {
+    "description": "Empty state of the operator home screen."
+  },
+  "operatorDutyStatusAvailable": "Available",
+  "@operatorDutyStatusAvailable": {
+    "description": "Duty status label when the operator is available for dispatch."
+  },
+  "operatorDutyStatusOffDuty": "Off duty",
+  "@operatorDutyStatusOffDuty": {
+    "description": "Duty status label when the operator is off duty."
+  },
+  "operatorDutyStatusOnMission": "On a mission",
+  "@operatorDutyStatusOnMission": {
+    "description": "Duty status label when the operator is assigned to an incident."
+  },
+  "operatorGoOnDutyAction": "Go on duty",
+  "@operatorGoOnDutyAction": {
+    "description": "Label of the switch that puts the operator on duty."
+  },
+  "operatorGoOffDutyAction": "Go off duty",
+  "@operatorGoOffDutyAction": {
+    "description": "Label of the switch that takes the operator off duty."
+  },
+  "operatorDutyHint": "Your location is shared with dispatch while you are on duty, only while the app is open.",
+  "@operatorDutyHint": {
+    "description": "Explains that location is published while on duty in the foreground."
+  },
+  "operatorConnectionLive": "Live",
+  "@operatorConnectionLive": {
+    "description": "Connection indicator when realtime is connected."
+  },
+  "operatorConnectionReconnecting": "Reconnecting…",
+  "@operatorConnectionReconnecting": {
+    "description": "Connection indicator while realtime is connecting or reconnecting."
+  },
+  "operatorConnectionDisconnected": "Not connected",
+  "@operatorConnectionDisconnected": {
+    "description": "Connection indicator when realtime is disconnected."
+  },
+  "operatorBusyConflict": "You cannot change duty while you are on a mission.",
+  "@operatorBusyConflict": {
+    "description": "Shown when duty change is rejected because the operator is on a mission."
+  },
+  "operatorLocationNotSending": "Location updates are not reaching dispatch right now.",
+  "@operatorLocationNotSending": {
+    "description": "Subtle banner shown after repeated location publishing failures."
+  },
+  "operatorDutyTitle": "Duty",
+  "@operatorDutyTitle": {
+    "description": "Title of the operator duty screen."
+  },
+  "operatorDutyOffHeadline": "You’re off duty",
+  "@operatorDutyOffHeadline": {
+    "description": "Headline on the operator duty screen while off duty."
+  },
+  "operatorDutyOffBody": "Go on duty to receive assignments. Your location is shared with dispatch while you are on duty.",
+  "@operatorDutyOffBody": {
+    "description": "Body text on the operator duty screen while off duty."
+  },
+  "operatorDutyBeforeYouStart": "Before you start",
+  "@operatorDutyBeforeYouStart": {
+    "description": "Heading above the readiness checks on the operator duty screen."
+  },
+  "operatorReadinessLocation": "Location access",
+  "@operatorReadinessLocation": {
+    "description": "Readiness row label for location access."
+  },
+  "operatorReadinessAllowed": "Allowed",
+  "@operatorReadinessAllowed": {
+    "description": "Readiness status when location access is available."
+  },
+  "operatorReadinessBlocked": "Blocked",
+  "@operatorReadinessBlocked": {
+    "description": "Readiness status when location access is blocked."
+  },
+  "operatorReadinessConnection": "Connection to dispatch",
+  "@operatorReadinessConnection": {
+    "description": "Readiness row label for the dispatch connection."
+  },
+  "operatorReadinessConnected": "Connected",
+  "@operatorReadinessConnected": {
+    "description": "Readiness status when the dispatch connection is live."
+  },
+  "operatorDutyWaitingHeadline": "Waiting for assignments",
+  "@operatorDutyWaitingHeadline": {
+    "description": "Headline on the operator duty screen while waiting."
+  },
+  "operatorDutyWaitingBody": "Stay on this screen. A new assignment will open here automatically.",
+  "@operatorDutyWaitingBody": {
+    "description": "Body text on the operator duty screen while waiting."
+  },
+  "operatorLocationSharedSecondsAgo": "Location shared {seconds} s ago",
+  "@operatorLocationSharedSecondsAgo": {
+    "description": "Waiting panel note showing seconds since location was shared.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "operatorLocationSharedAt": "Location shared at {time}",
+  "@operatorLocationSharedAt": {
+    "description": "Waiting panel note showing when location was last shared.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "operatorNewAssignment": "New assignment #{reference}",
+  "@operatorNewAssignment": {
+    "description": "Title of the new-assignment alert, with the padded incident reference.",
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "operatorOpenRoute": "Open route",
+  "@operatorOpenRoute": {
+    "description": "Button on the new-assignment alert that opens the mission route."
+  },
+  "missionSlideArrive": "Slide to confirm arrival",
+  "@missionSlideArrive": {
+    "description": "Label of the slide-to-confirm control on the mission panel."
+  },
+  "missionMarkResolved": "Mark resolved",
+  "@missionMarkResolved": {
+    "description": "Button on the mission panel once arrived."
+  },
+  "operatorHistoryEmptyTitle": "No missions yet",
+  "@operatorHistoryEmptyTitle": {
+    "description": "Title of the empty operator history state."
+  },
+  "operatorHistoryEmptyMessage": "Missions you resolve will show here.",
+  "@operatorHistoryEmptyMessage": {
+    "description": "Message of the empty operator history state."
+  },
+  "operatorHistoryToday": "Today",
+  "@operatorHistoryToday": {
+    "description": "Section heading for today's operator history entries."
+  },
+  "operatorHistoryYesterday": "Yesterday",
+  "@operatorHistoryYesterday": {
+    "description": "Section heading for yesterday's operator history entries."
+  },
+  "settingsSignOutOnDutyTitle": "Sign out while on duty?",
+  "@settingsSignOutOnDutyTitle": {
+    "description": "Title of the sign-out confirmation dialog while on duty."
+  },
+  "settingsSignOutOnDutyMessage": "You will stop receiving assignments.",
+  "@settingsSignOutOnDutyMessage": {
+    "description": "Message of the sign-out confirmation dialog while on duty."
+  },
+  "settingsGoOffDutyAndSignOut": "Go off duty and sign out",
+  "@settingsGoOffDutyAndSignOut": {
+    "description": "Confirm button of the sign-out dialog while on duty."
+  },
+  "settingsStaySignedIn": "Stay signed in",
+  "@settingsStaySignedIn": {
+    "description": "Cancel button of the sign-out dialog while on duty."
+  },
+  "settingsResolveMissionHint": "Resolve your active mission before signing out.",
+  "@settingsResolveMissionHint": {
+    "description": "Hint shown under the disabled sign-out button during a mission."
+  },
+  "missionTitle": "Mission",
+  "@missionTitle": {
+    "description": "Title of the mission screen."
+  },
+  "missionViewMissionAction": "View mission",
+  "@missionViewMissionAction": {
+    "description": "Button that opens the active mission."
+  },
+  "missionActiveIncident": "Active incident",
+  "@missionActiveIncident": {
+    "description": "Heading of the card shown while an assignment is active."
+  },
+  "missionDistanceAway": "{distance} away",
+  "@missionDistanceAway": {
+    "description": "Remaining distance to the incident, pre-formatted with its unit.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "missionDistanceMeters": "{meters} m",
+  "@missionDistanceMeters": {
+    "description": "Distance in meters, pre-formatted with its unit.",
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "missionDistanceKilometers": "{kilometers} km",
+  "@missionDistanceKilometers": {
+    "description": "Distance in kilometers, pre-formatted with its unit.",
+    "placeholders": {
+      "kilometers": {
+        "type": "String"
+      }
+    }
+  },
+  "missionEta": "About {minutes} min away",
+  "@missionEta": {
+    "description": "Estimated minutes remaining to the incident.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "missionRouteFallbackNote": "Showing a straight-line route.",
+  "@missionRouteFallbackNote": {
+    "description": "Note shown when the straight-line fallback route is drawn."
+  },
+  "missionWaitingForLocation": "Waiting for your location…",
+  "@missionWaitingForLocation": {
+    "description": "Shown on the mission screen before the first location fix."
+  },
+  "missionRecentreAction": "Centre on my location",
+  "@missionRecentreAction": {
+    "description": "Tooltip of the button that centres the mission map on the operator."
+  },
+  "missionOperatorSemantics": "Your unit",
+  "@missionOperatorSemantics": {
+    "description": "Screen-reader label for the operator marker on the mission map."
+  },
+  "missionIncidentSemantics": "Incident, severity {severity}",
+  "@missionIncidentSemantics": {
+    "description": "Screen-reader label for the incident marker on the mission map.",
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "missionRefreshFailed": "Couldn''t refresh the mission. Showing the last known details.",
+  "@missionRefreshFailed": {
+    "description": "Banner shown when a silent mission refresh fails."
+  },
+  "unsupportedRoleTitle": "Account not supported",
+  "@unsupportedRoleTitle": {
+    "description": "Title shown when the signed-in role has no mobile screens."
+  },
+  "unsupportedRoleMessage": "This account belongs to the admin web app. Sign in with a citizen or operator account.",
+  "@unsupportedRoleMessage": {
+    "description": "Explains that admin accounts cannot use the mobile app."
+  },
+  "noConnectionFailure": "No internet connection available.",
+  "@noConnectionFailure": {
+    "description": "Shown when a request fails because the device has no internet connection."
+  },
+  "timeoutFailure": "The request timed out. Please try again.",
+  "@timeoutFailure": {
+    "description": "Shown when a request exceeds its time limit; asks the user to try again."
+  },
+  "requestCancelledFailure": "The request was cancelled.",
+  "@requestCancelledFailure": {
+    "description": "Shown when a request is cancelled before it completes."
+  },
+  "connectionSecurityFailure": "Unable to establish a secure connection.",
+  "@connectionSecurityFailure": {
+    "description": "Shown when a secure connection cannot be established with the server."
+  },
+  "unauthorizedFailure": "Your session has expired. Please sign in again.",
+  "@unauthorizedFailure": {
+    "description": "Shown when the access token is rejected or expired; prompts the user to sign in again."
+  },
+  "invalidCredentialsFailure": "Invalid email or password.",
+  "@invalidCredentialsFailure": {
+    "description": "Shown when the email or password is rejected during sign-in."
+  },
+  "conflictFailure": "This action is not possible right now. Refresh and try again.",
+  "@conflictFailure": {
+    "description": "Shown when the server returns 409 because the action conflicts with the current state; tells the user to refresh and retry."
+  },
+  "forbiddenFailure": "You do not have permission to perform this action.",
+  "@forbiddenFailure": {
+    "description": "Shown when the signed-in user lacks permission for the requested action."
+  },
+  "notFoundFailure": "We could not find what you were looking for.",
+  "@notFoundFailure": {
+    "description": "Shown when the requested resource does not exist or is not visible to the user."
+  },
+  "validationFailure": "Please check your input and try again.",
+  "@validationFailure": {
+    "description": "Shown when the server rejects input; asks the user to check their input."
+  },
+  "rateLimitFailure": "Too many requests. Please wait a moment and try again.",
+  "@rateLimitFailure": {
+    "description": "Shown after too many requests; asks the user to wait before retrying."
+  },
+  "serverFailure": "Something went wrong on our side. Please try again later.",
+  "@serverFailure": {
+    "description": "Shown when the server returns an unexpected error."
+  },
+  "serializationFailure": "Unable to process the response from the server.",
+  "@serializationFailure": {
+    "description": "Shown when the app cannot read the server response."
+  },
+  "unexpectedFailure": "Something went wrong. Please try again.",
+  "@unexpectedFailure": {
+    "description": "Generic fallback shown for unclassified errors."
+  },
+  "locationServiceDisabledFailure": "Turn on location services and try again.",
+  "@locationServiceDisabledFailure": {
+    "description": "Shown when device location services are off; asks the user to enable them."
+  },
+  "locationPermissionDeniedFailure": "Allow location access to continue.",
+  "@locationPermissionDeniedFailure": {
+    "description": "Shown when the user has not granted location permission; asks them to allow access."
+  },
+  "inaccurateLocationFailure": "Your location is not accurate enough yet. Please try again.",
+  "@inaccurateLocationFailure": {
+    "description": "Shown when the device's current location is too imprecise to use; asks the user to try again."
+  },
+  "signInEmailLabel": "Email",
+  "@signInEmailLabel": {
+    "description": "Label for the email field on the sign-in screen."
+  },
+  "signInPasswordLabel": "Password",
+  "@signInPasswordLabel": {
+    "description": "Label for the password field on the sign-in screen."
+  },
+  "signInSubmit": "Sign in",
+  "@signInSubmit": {
+    "description": "Button label that submits the sign-in form."
+  },
+  "signInNoAccountPrompt": "Don''t have an account?",
+  "@signInNoAccountPrompt": {
+    "description": "Prompt shown before the sign-up link on the sign-in screen."
+  },
+  "signInSignUpAction": "Sign up",
+  "@signInSignUpAction": {
+    "description": "Link label that opens the sign-up screen from sign-in."
+  },
+  "signUpTitle": "Create account",
+  "@signUpTitle": {
+    "description": "Title of the sign-up screen."
+  },
+  "signUpNameLabel": "Full name",
+  "@signUpNameLabel": {
+    "description": "Label for the name field on the sign-up screen."
+  },
+  "signUpEmailLabel": "Email",
+  "@signUpEmailLabel": {
+    "description": "Label for the email field on the sign-up screen."
+  },
+  "signUpPasswordLabel": "Password",
+  "@signUpPasswordLabel": {
+    "description": "Label for the password field on the sign-up screen."
+  },
+  "signUpRoleLabel": "Account type",
+  "@signUpRoleLabel": {
+    "description": "Label for the role selector on the sign-up screen."
+  },
+  "signUpRoleCitizen": "Citizen",
+  "@signUpRoleCitizen": {
+    "description": "Option for creating a citizen account."
+  },
+  "signUpRoleOperator": "Operator",
+  "@signUpRoleOperator": {
+    "description": "Option for creating an operator account."
+  },
+  "signUpSubmit": "Create account",
+  "@signUpSubmit": {
+    "description": "Button label that submits the sign-up form."
+  },
+  "signUpHaveAccountPrompt": "Already have an account?",
+  "@signUpHaveAccountPrompt": {
+    "description": "Prompt shown before the sign-in link on the sign-up screen."
+  },
+  "signUpSignInAction": "Sign in",
+  "@signUpSignInAction": {
+    "description": "Link label that opens the sign-in screen from sign-up."
+  },
+  "signInSubtitle": "Report emergencies or respond to assignments.",
+  "@signInSubtitle": {
+    "description": "Subtitle under the title on the sign-in screen."
+  },
+  "signUpSubtitle": "Choose how you will use the app.",
+  "@signUpSubtitle": {
+    "description": "Subtitle under the title on the sign-up screen."
+  },
+  "signUpRoleCitizenDescription": "Report emergencies",
+  "@signUpRoleCitizenDescription": {
+    "description": "Description under the citizen role option on sign-up."
+  },
+  "signUpRoleOperatorDescription": "Respond on duty",
+  "@signUpRoleOperatorDescription": {
+    "description": "Description under the operator role option on sign-up."
+  },
+  "sessionExpiredBanner": "Session expired. Sign in again.",
+  "@sessionExpiredBanner": {
+    "description": "Banner shown on sign-in after the session expired."
+  },
+  "fieldRequired": "This field is required.",
+  "@fieldRequired": {
+    "description": "Validation message shown when a required field is empty."
+  },
+  "emailInvalid": "Enter a valid email address.",
+  "@emailInvalid": {
+    "description": "Validation message shown when an email address is not valid."
+  },
+  "emailTooLong": "Email must be 190 characters or fewer.",
+  "@emailTooLong": {
+    "description": "Validation message shown when the email exceeds the maximum length."
+  },
+  "nameTooLong": "Name must be 120 characters or fewer.",
+  "@nameTooLong": {
+    "description": "Validation message shown when the name exceeds the maximum length."
+  },
+  "passwordLengthRule": "Password must be between 6 and 100 characters.",
+  "@passwordLengthRule": {
+    "description": "Validation message shown when the password length is outside the allowed range."
+  },
+  "passwordShow": "Show",
+  "@passwordShow": {
+    "description": "Button revealing a password field's text."
+  },
+  "passwordHide": "Hide",
+  "@passwordHide": {
+    "description": "Button hiding a password field's text again."
+  },
+  "emailAlreadyExistsFailure": "An account with this email already exists.",
+  "@emailAlreadyExistsFailure": {
+    "description": "Shown when sign-up fails because the email is already registered."
+  },
+  "locationTimeoutFailure": "Could not get your location in time. Move to an open area and try again.",
+  "@locationTimeoutFailure": {
+    "description": "Shown when no GPS fix arrives within the location timeout."
+  },
+  "reportIncidentAction": "Report an incident",
+  "@reportIncidentAction": {
+    "description": "Button on the citizen home screen that opens the report screen."
+  },
+  "reportIncidentTitle": "Report an incident",
+  "@reportIncidentTitle": {
+    "description": "Title of the screen where a citizen files an incident."
+  },
+  "reportLocationSectionTitle": "Location",
+  "@reportLocationSectionTitle": {
+    "description": "Heading above the location preview on the report screen."
+  },
+  "reportLocationExplanation": "Your location is attached to the report so responders can reach you.",
+  "@reportLocationExplanation": {
+    "description": "Explains why location access is requested before the permission prompt."
+  },
+  "reportLocationAllowAction": "Allow location access",
+  "@reportLocationAllowAction": {
+    "description": "Button that requests location permission from the system."
+  },
+  "reportLocationOpenSettings": "Open settings",
+  "@reportLocationOpenSettings": {
+    "description": "Button that opens the app settings when location permission is blocked."
+  },
+  "reportLocationPermanentlyDenied": "Location access is blocked. Allow it in app settings.",
+  "@reportLocationPermanentlyDenied": {
+    "description": "Shown when location permission was permanently denied."
+  },
+  "reportLocationServiceOff": "Location services are off.",
+  "@reportLocationServiceOff": {
+    "description": "Shown when device location services are disabled."
+  },
+  "reportLocationNeededTitle": "Location is needed",
+  "@reportLocationNeededTitle": {
+    "description": "Heading on the report screen while location access is missing."
+  },
+  "reportLocationNeededBody": "We use your location to send a unit to the right place. It is only shared with your report.",
+  "@reportLocationNeededBody": {
+    "description": "Body on the report screen before location permission is asked."
+  },
+  "reportLocationBlockedBody": "Location access is turned off for this app. Turn it on in your phone settings to send a report.",
+  "@reportLocationBlockedBody": {
+    "description": "Body on the report screen when location access is blocked."
+  },
+  "reportLocationTurnOnAction": "Turn on location",
+  "@reportLocationTurnOnAction": {
+    "description": "Button that opens the system location settings."
+  },
+  "reportLocationLocating": "Finding your location…",
+  "@reportLocationLocating": {
+    "description": "Shown while the app is waiting for a GPS fix."
+  },
+  "reportLocationRefreshTooltip": "Refresh location",
+  "@reportLocationRefreshTooltip": {
+    "description": "Tooltip of the button that fetches a fresh location fix."
+  },
+  "reportLocationAccuracy": "Accuracy ±{meters} m",
+  "@reportLocationAccuracy": {
+    "description": "Shows the estimated accuracy of the current location fix.",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "reportLocationLowAccuracyHint": "Accuracy is low. You can still send the report.",
+  "@reportLocationLowAccuracyHint": {
+    "description": "Non-blocking note shown when the location fix has low accuracy."
+  },
+  "reportLocationMapSemantics": "Map showing your location",
+  "@reportLocationMapSemantics": {
+    "description": "Screen-reader label for the location map preview."
+  },
+  "mapAttributionOpenStreetMap": "© OpenStreetMap contributors",
+  "@mapAttributionOpenStreetMap": {
+    "description": "Attribution text required when showing OpenStreetMap tiles."
+  },
+  "reportSeverityLabel": "Severity",
+  "@reportSeverityLabel": {
+    "description": "Heading above the severity picker on the report screen."
+  },
+  "severityMinor": "Minor",
+  "@severityMinor": {
+    "description": "Label for severity level 1."
+  },
+  "severityLow": "Low",
+  "@severityLow": {
+    "description": "Label for severity level 2."
+  },
+  "severitySerious": "Serious",
+  "@severitySerious": {
+    "description": "Label for severity level 3."
+  },
+  "severitySevere": "Severe",
+  "@severitySevere": {
+    "description": "Label for severity level 4."
+  },
+  "severityLifeAtRisk": "Life at risk",
+  "@severityLifeAtRisk": {
+    "description": "Label for severity level 5."
+  },
+  "severityMinorDescription": "Minor, no one is hurt",
+  "@severityMinorDescription": {
+    "description": "Severity selector row text for level 1."
+  },
+  "severityLowDescription": "Low, could get worse",
+  "@severityLowDescription": {
+    "description": "Severity selector row text for level 2."
+  },
+  "severitySeriousDescription": "Serious, needs help soon",
+  "@severitySeriousDescription": {
+    "description": "Severity selector row text for level 3."
+  },
+  "severitySevereDescription": "Severe, people in danger",
+  "@severitySevereDescription": {
+    "description": "Severity selector row text for level 4."
+  },
+  "reportSeverityOptionSemantics": "Level {level}: {label}",
+  "@reportSeverityOptionSemantics": {
+    "description": "Screen-reader label for one severity option.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSeverityRequired": "Choose a severity level.",
+  "@reportSeverityRequired": {
+    "description": "Validation message shown when no severity level was selected."
+  },
+  "reportDescriptionLabel": "Description",
+  "@reportDescriptionLabel": {
+    "description": "Label for the description field on the report screen."
+  },
+  "reportDescriptionHint": "What is happening?",
+  "@reportDescriptionHint": {
+    "description": "Hint inside the description field on the report screen."
+  },
+  "reportDescriptionRequired": "Describe what is happening.",
+  "@reportDescriptionRequired": {
+    "description": "Validation message shown when the description is empty."
+  },
+  "reportDescriptionTooLong": "Description must be 500 characters or fewer.",
+  "@reportDescriptionTooLong": {
+    "description": "Validation message shown when the description exceeds 500 characters."
+  },
+  "reportSubmit": "Send report",
+  "@reportSubmit": {
+    "description": "Button label that submits the incident report."
+  },
+  "reportVerifying": "The request timed out. Checking whether your report was received…",
+  "@reportVerifying": {
+    "description": "Shown after a timed-out report while the app checks the citizen's incidents."
+  },
+  "reportNotReceived": "Your report was not received. You can send it again.",
+  "@reportNotReceived": {
+    "description": "Shown after a timed-out report when the follow-up check found no match."
+  },
+  "reportUnverified": "The request timed out and we could not check whether your report was received. Check again before sending.",
+  "@reportUnverified": {
+    "description": "Shown when a timed-out report could not be verified against the citizen's incidents."
+  },
+  "reportCheckAgainAction": "Check again",
+  "@reportCheckAgainAction": {
+    "description": "Button that repeats the check for a timed-out report."
+  },
+  "reportSuccessTitle": "Report sent",
+  "@reportSuccessTitle": {
+    "description": "Heading shown after an incident report is accepted."
+  },
+  "reportSuccessMessage": "Responders will be assigned automatically.",
+  "@reportSuccessMessage": {
+    "description": "Explains what happens after an incident report is accepted."
+  },
+  "reportSuccessReference": "Report #{id}",
+  "@reportSuccessReference": {
+    "description": "Shows the server-assigned incident number.",
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "reportStatusLabel": "Status",
+  "@reportStatusLabel": {
+    "description": "Label shown next to the incident status."
+  },
+  "reportSuccessDoneAction": "Done",
+  "@reportSuccessDoneAction": {
+    "description": "Button that leaves the success view and returns to the citizen home."
+  },
+  "incidentStatusPending": "Pending",
+  "@incidentStatusPending": {
+    "description": "Localized label for the pending incident status."
+  },
+  "incidentStatusAssigned": "Assigned",
+  "@incidentStatusAssigned": {
+    "description": "Localized label for the assigned incident status."
+  },
+  "incidentStatusArrived": "Arrived",
+  "@incidentStatusArrived": {
+    "description": "Localized label for the arrived incident status."
+  },
+  "incidentStatusResolved": "Resolved",
+  "@incidentStatusResolved": {
+    "description": "Localized label for the resolved incident status."
+  },
+  "myIncidentsTitle": "My incidents",
+  "@myIncidentsTitle": {
+    "description": "Title of the citizen home screen listing the citizen's incidents."
+  },
+  "myIncidentsFilterAll": "All",
+  "@myIncidentsFilterAll": {
+    "description": "Filter chip showing incidents of every status."
+  },
+  "myIncidentsFilteredEmpty": "No incidents with this status yet.",
+  "@myIncidentsFilteredEmpty": {
+    "description": "Empty state of the incident list when a status filter matches nothing."
+  },
+  "myIncidentsClearFilterAction": "Show all",
+  "@myIncidentsClearFilterAction": {
+    "description": "Action clearing the status filter back to showing all incidents."
+  },
+  "incidentDetailTitle": "Incident #{id}",
+  "@incidentDetailTitle": {
+    "description": "Title of the incident detail screen, with the zero-padded reference.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "incidentDetailWaitingSubtitle": "All units are busy. Yours is in the queue.",
+  "@incidentDetailWaitingSubtitle": {
+    "description": "Subtitle under the waiting headline on the incident detail screen."
+  },
+  "incidentDetailAssignedHeadline": "A unit is on the way",
+  "@incidentDetailAssignedHeadline": {
+    "description": "Headline on the incident detail screen when a unit is assigned."
+  },
+  "incidentDetailArrivedHeadline": "Your unit has arrived",
+  "@incidentDetailArrivedHeadline": {
+    "description": "Headline on the incident detail screen when the unit arrived."
+  },
+  "incidentDetailUpdatedAt": "Updated {relative}",
+  "@incidentDetailUpdatedAt": {
+    "description": "Subtitle on the incident detail screen showing a relative status time.",
+    "placeholders": {
+      "relative": {
+        "type": "String"
+      }
+    }
+  },
+  "incidentDetailClosedAt": "Closed at {time}",
+  "@incidentDetailClosedAt": {
+    "description": "Subtitle on the incident detail screen showing when the incident closed.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "incidentDetailCreatedLabel": "Reported",
+  "@incidentDetailCreatedLabel": {
+    "description": "Label for the time the citizen reported the incident."
+  },
+  "incidentDetailAssignedAtLabel": "Assigned",
+  "@incidentDetailAssignedAtLabel": {
+    "description": "Label for the time an operator was assigned."
+  },
+  "incidentDetailArrivedAtLabel": "Arrived",
+  "@incidentDetailArrivedAtLabel": {
+    "description": "Label for the time the operator arrived."
+  },
+  "incidentDetailResolvedAtLabel": "Resolved",
+  "@incidentDetailResolvedAtLabel": {
+    "description": "Label for the time the incident was resolved."
+  },
+  "assignedUnitTitle": "Assigned unit",
+  "@assignedUnitTitle": {
+    "description": "Heading of the card showing the assigned operator."
+  },
+  "incidentLocationMapSemantics": "Map showing the incident location",
+  "@incidentLocationMapSemantics": {
+    "description": "Screen-reader label for the incident location map."
+  },
+  "incidentTimeJustNow": "Just now",
+  "@incidentTimeJustNow": {
+    "description": "Relative time shown for an incident reported moments ago."
+  },
+  "incidentTimeMinutes": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@incidentTimeMinutes": {
+    "description": "Relative time shown for incidents reported minutes ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentTimeHours": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@incidentTimeHours": {
+    "description": "Relative time shown for incidents reported hours ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentTimeDays": "{count, plural, =1{1 day ago} other{{count} days ago}}",
+  "@incidentTimeDays": {
+    "description": "Relative time shown for incidents reported days ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportViewStatusAction": "View status",
+  "@reportViewStatusAction": {
+    "description": "Button on the report success view opening the new incident's detail screen."
+  },
+  "myIncidentsLoadMoreAction": "Load more",
+  "@myIncidentsLoadMoreAction": {
+    "description": "Button at the end of the incident list loading the next page."
+  },
+  "reportWeakGpsBanner": "Weak GPS. Check the pin.",
+  "@reportWeakGpsBanner": {
+    "description": "Banner shown on the report screen when GPS accuracy is worse than 50 m."
+  },
+  "reportLocationHint": "Drag the pin to adjust",
+  "@reportLocationHint": {
+    "description": "Primary caption under the location picker map on the report screen."
+  },
+  "reportLocationAccurateAbout": "GPS accurate to about {meters} m",
+  "@reportLocationAccurateAbout": {
+    "description": "Secondary caption under the location picker showing GPS accuracy.",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "mapOsmAttribution": "© OpenStreetMap contributors",
+  "@mapOsmAttribution": {
+    "description": "Attribution label on OpenStreetMap tiles."
+  },
+  "reportSeverityQuestion": "How serious is it?",
+  "@reportSeverityQuestion": {
+    "description": "Label above the severity selector on the report screen."
+  },
+  "reportDescriptionQuestion": "What is happening?",
+  "@reportDescriptionQuestion": {
+    "description": "Label above the description field on the report screen."
+  },
+  "reportDescriptionExampleHint": "For example, smoke from a ground floor shop",
+  "@reportDescriptionExampleHint": {
+    "description": "Example placeholder inside the description field on the report screen."
+  },
+  "reportSending": "Sending…",
+  "@reportSending": {
+    "description": "Label on the send button while the report is being submitted."
+  },
+  "reportReadyHint": "Choose a severity and describe what is happening.",
+  "@reportReadyHint": {
+    "description": "Helper hint below the disabled send button when required fields are missing."
+  },
+  "reportSendFailedBanner": "Report not sent. Try again.",
+  "@reportSendFailedBanner": {
+    "description": "Banner shown in the docked send bar when submitting the report fails."
+  },
+  "reportSentSubtitle": "Incident #{id}. We are finding the nearest free unit.",
+  "@reportSentSubtitle": {
+    "description": "Subtitle on the report sent confirmation screen.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "reportBackToHome": "Back to home",
+  "@reportBackToHome": {
+    "description": "Secondary button on the report sent confirmation screen."
+  },
+  "citizenGreeting": "Hello, {name}",
+  "@citizenGreeting": {
+    "description": "Greeting at the top of the citizen home screen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "citizenHomeFallbackName": "there",
+  "@citizenHomeFallbackName": {
+    "description": "Fallback name in the citizen greeting when user profile is unavailable."
+  },
+  "citizenLatestActiveTitle": "Latest active incident",
+  "@citizenLatestActiveTitle": {
+    "description": "Section heading above the latest unresolved incident on citizen home."
+  },
+  "citizenLocationSharedHint": "Your location is shared so a unit can reach you.",
+  "@citizenLocationSharedHint": {
+    "description": "Helper note under the Report an incident button on citizen home."
+  },
+  "citizenRecentTitle": "Recent",
+  "@citizenRecentTitle": {
+    "description": "Section heading above recent incidents on citizen home."
+  },
+  "citizenSeeAll": "See all",
+  "@citizenSeeAll": {
+    "description": "Action link beside Recent on citizen home."
+  },
+  "citizenWaitingForUnit": "Waiting for a unit",
+  "@citizenWaitingForUnit": {
+    "description": "Status text on a pending recent incident row."
+  },
+  "offlineBanner": "You are offline",
+  "@offlineBanner": {
+    "description": "Banner shown when the device has no connection to dispatch."
+  },
+  "reconnectingBanner": "Reconnecting…",
+  "@reconnectingBanner": {
+    "description": "Banner shown while reconnecting to live updates."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom navigation label for the Home tab."
+  },
+  "navIncidents": "Incidents",
+  "@navIncidents": {
+    "description": "Bottom navigation label for the citizen Incidents tab."
+  },
+  "navHistory": "History",
+  "@navHistory": {
+    "description": "Bottom navigation label for the operator History tab."
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "Bottom navigation label for the Settings tab."
+  },
+  "myIncidentsFilterOpen": "Open",
+  "@myIncidentsFilterOpen": {
+    "description": "Filter segment for unresolved incidents."
+  },
+  "myIncidentsFilterResolved": "Resolved",
+  "@myIncidentsFilterResolved": {
+    "description": "Filter segment for resolved incidents."
+  },
+  "myIncidentsEmptyTitle": "No incidents yet",
+  "@myIncidentsEmptyTitle": {
+    "description": "Title on the empty state of My incidents."
+  },
+  "myIncidentsEmptyMessage": "Reports you send will show here.",
+  "@myIncidentsEmptyMessage": {
+    "description": "Message on the empty state of My incidents."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the Settings screen."
+  },
+  "settingsThemeLabel": "Theme",
+  "@settingsThemeLabel": {
+    "description": "Label above the theme mode selector in Settings."
+  },
+  "settingsThemeSystem": "System",
+  "@settingsThemeSystem": {
+    "description": "System theme option in Settings."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Light theme option in Settings."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Dark theme option in Settings."
+  },
+  "settingsLanguageLabel": "Language",
+  "@settingsLanguageLabel": {
+    "description": "Label above the language selector in Settings."
+  },
+  "settingsAppVersion": "App version {version}",
+  "@settingsAppVersion": {
+    "description": "App version label in Settings.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "roleCitizen": "Citizen",
+  "@roleCitizen": {
+    "description": "Role label for Citizen."
+  },
+  "roleOperator": "Operator",
+  "@roleOperator": {
+    "description": "Role label for Operator."
+  }
+}

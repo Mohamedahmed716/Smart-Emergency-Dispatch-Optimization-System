@@ -1,0 +1,19 @@
+targets:
+  $default:
+    builders:
+      source_gen|combining_builder:
+        options:
+          build_extensions:
+            "^lib/{{path}}/{{file}}.dart": "lib/{{path}}/generated/{{file}}.g.dart"
+      freezed:
+        options:
+          build_extensions:
+            "^lib/{{path}}/{{file}}.dart": "lib/{{path}}/generated/{{file}}.freezed.dart"
+      json_serializable:
+        options:
+          checked: true
+          explicit_to_json: true
+          include_if_null: false
+      go_router_builder:
+        options:
+          duplicate_route_paths: error
