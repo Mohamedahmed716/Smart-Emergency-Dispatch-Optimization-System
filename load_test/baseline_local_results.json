@@ -1,0 +1,45 @@
+{
+  "timestamp_utc": "2026-12-23T23:54:43.587464+00:00",
+  "tier": "baseline",
+  "base_url": "http://localhost:8080/api",
+  "incidents_target": 1000,
+  "window_seconds": 300,
+  "send_elapsed_seconds": 299.87,
+  "status_counts": {
+    "201": 1000
+  },
+  "api_latency_ms": {
+    "avg": 17.39,
+    "p50": 11.52,
+    "p95": 45.0,
+    "max": 247.26
+  },
+  "all_resolved": true,
+  "total_resolution_seconds": 600.74,
+  "final_stats": {
+    "responseTimeSeconds": {
+      "avg": 136.994,
+      "min": 0.0,
+      "max": 390.0
+    },
+    "unitUtilization": {
+      "onDuty": 100,
+      "busy": 0,
+      "available": 100,
+      "offDuty": 452,
+      "utilizationRate": 0.0
+    },
+    "incidents": {
+      "pending": 0,
+      "assigned": 0,
+      "arrived": 0,
+      "resolved": 1000
+    },
+    "incidentsPerHour": [
+      {
+        "hour": "2026-12-24T01:00:00Z",
+        "count": 1000
+      }
+    ]
+  }
+}

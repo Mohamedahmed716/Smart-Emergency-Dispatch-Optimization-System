@@ -72,10 +72,10 @@ def auth_header(base_url: str, email: str, password: str, role: str | None = Non
     return {"Authorization": f"Bearer {token}"}
 
 
-def reset_dispatch_state(base_url: str, admin_hdr: dict[str, str]) -> None:
-    resp = requests.post(f"{base_url}/dispatch/reset", headers=admin_hdr, timeout=20)
-    if resp.status_code != 204:
-        raise RuntimeError(f"Dispatch reset failed (HTTP {resp.status_code}): {resp.text}")
+# def reset_dispatch_state(base_url: str, admin_hdr: dict[str, str]) -> None:
+#     resp = requests.post(f"{base_url}/dispatch/reset", headers=admin_hdr, timeout=20)
+#     if resp.status_code != 204:
+#         raise RuntimeError(f"Dispatch reset failed (HTTP {resp.status_code}): {resp.text}")
 
 
 # pick a random point inside the 2x2 km alexandria box
@@ -164,7 +164,7 @@ def main() -> None:
     parser.add_argument("--base-url", type=str, default=None, help="override base_url (e.g. http://192.168.1.10:8080/api)")
     parser.add_argument("--citizens", type=int, default=20, help="number of citizen accounts to use")
     parser.add_argument("--workers", type=int, default=64, help="max worker threads")
-    parser.add_argument("--no-reset", action="store_true", help="skip POST /api/dispatch/reset before starting")
+    # parser.add_argument("--no-reset", action="store_true", help="skip POST /api/dispatch/reset before starting")
     parser.add_argument("--no-wait", action="store_true", help="don't wait for all incidents to resolve")
     parser.add_argument("--poll-interval", type=float, default=5.0, help="seconds between stats polls")
     parser.add_argument("--max-wait", type=float, default=900.0, help="max seconds to wait for resolution")
@@ -181,9 +181,9 @@ def main() -> None:
     admin_cfg = cfg["accounts"]["admin"]
     admin_hdr = auth_header(base_url, admin_cfg["email"], admin_cfg["password"])
 
-    if not args.no_reset:
-        print("Resetting dispatch state via POST /api/dispatch/reset ...")
-        reset_dispatch_state(base_url, admin_hdr)
+    # if not args.no_reset:
+    #     print("Resetting dispatch state via POST /api/dispatch/reset ...")
+    #     # reset_dispatch_state(base_url, admin_hdr)
 
     prefix = cfg["accounts"]["citizen_prefix"]
     pw = cfg["accounts"]["default_password"]
