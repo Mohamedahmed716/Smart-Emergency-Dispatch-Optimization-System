@@ -133,29 +133,30 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
             constraints: const BoxConstraints(
               minHeight: AppSpacing.controlHeight,
             ),
-            // Show/Hide text ends 16dp from the field's end edge (the same
-            // inset as the field's text start in Penpot), not flush to it.
+            // The Show/Hide button box is flush with the field's end
+            // edge, with equal 16dp padding on both sides inside the
+            // button: the text therefore ends 16dp from that edge (the
+            // same inset as the field's text start in Penpot) without
+            // the button looking lopsided.
             suffixIconConstraints: const BoxConstraints(
               minHeight: AppSpacing.controlHeight,
             ),
-            suffixIcon: Padding(
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
-              child: TextButton(
-                onPressed: widget.enabled
-                    ? () => setState(() => _visible = !_visible)
-                    : null,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, AppSpacing.controlHeight),
-                  padding: const EdgeInsetsDirectional.only(
-                    start: AppSpacing.sm,
-                  ),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            suffixIcon: TextButton(
+              onPressed: widget.enabled
+                  ? () => setState(() => _visible = !_visible)
+                  : null,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.controlHeight),
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSpacing.lg,
+                  end: AppSpacing.lg,
                 ),
-                child: Text(
-                  _visible ? l10n.passwordHide : l10n.passwordShow,
-                  style: context.appTextStyles.label.copyWith(
-                    color: context.appColors.action,
-                  ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                _visible ? l10n.passwordHide : l10n.passwordShow,
+                style: context.appTextStyles.label.copyWith(
+                  color: context.appColors.action,
                 ),
               ),
             ),

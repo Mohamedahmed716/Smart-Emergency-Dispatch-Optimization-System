@@ -108,7 +108,7 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
-    return Column(
+    final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.error_outline, size: AppSpacing.xxxl, color: colors.danger),
@@ -127,6 +127,29 @@ class ErrorView extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         AppButton(label: l10n.retry, onPressed: onRetry),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Inline in a scrollable list the height is unbounded: keep the
+        // shrink-wrapped column. In a bounded slot (a full screen, an
+        // Expanded area, a RefreshIndicator child) centre the content
+        // inside a padded scroll view instead, so it stays on screen
+        // when the viewport is short or the text is scaled up, and
+        // pull-to-refresh can still be triggered from it.
+        if (!constraints.maxHeight.isFinite || !constraints.maxWidth.isFinite) {
+          return content;
+        }
+        final minHeight = constraints.maxHeight - AppSpacing.xl * 2;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: minHeight < 0 ? 0 : minHeight,
+            ),
+            child: Center(child: content),
+          ),
+        );
+      },
     );
   }
 }

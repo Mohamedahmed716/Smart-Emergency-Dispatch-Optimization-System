@@ -5,7 +5,7 @@ import 'package:smart_dispatch_mobile/core/widgets/app_text_field.dart';
 import 'package:smart_dispatch_mobile/generated/l10n/app_localizations.dart';
 
 void main() {
-  testWidgets('Show text is inset 16dp from the field end edge', (
+  testWidgets('Show button is flush with the field end edge, text inset 16dp', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -27,8 +27,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final fieldRect = tester.getRect(find.byType(TextFormField));
+    // The button box itself reaches the field's end edge...
+    final buttonRect = tester.getRect(find.byType(TextButton));
+    expect(fieldRect.right - buttonRect.right, closeTo(0, 1));
+    // ...but the text inside it ends 16dp before that edge, with the
+    // same 16dp padding on the start side so the button is symmetric.
     final showRect = tester.getRect(find.text('Show'));
     expect(fieldRect.right - showRect.right, closeTo(16, 1));
+    expect(showRect.left - buttonRect.left, closeTo(16, 1));
 
     await tester.tap(find.text('Show'));
     await tester.pumpAndSettle();

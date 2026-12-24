@@ -72,6 +72,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('report-incident-screen')), findsOneWidget);
-    expect(find.text('Allow location'), findsOneWidget);
+    expect(find.text('Allow location access'), findsOneWidget);
   });
 }

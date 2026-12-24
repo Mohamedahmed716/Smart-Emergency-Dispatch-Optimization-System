@@ -8,8 +8,10 @@ import 'package:smart_dispatch_mobile/app/theme.dart';
 import 'package:smart_dispatch_mobile/core/domain/geo_point.dart';
 import 'package:smart_dispatch_mobile/core/domain/incident_status.dart';
 import 'package:smart_dispatch_mobile/core/domain/severity.dart';
+import 'package:smart_dispatch_mobile/core/error/failure.dart';
 import 'package:smart_dispatch_mobile/core/location/data/location_providers.dart';
 import 'package:smart_dispatch_mobile/core/map/map_tile_provider.dart';
+import 'package:smart_dispatch_mobile/core/widgets/state_views.dart';
 import 'package:smart_dispatch_mobile/core/realtime/realtime_client_provider.dart';
 import 'package:smart_dispatch_mobile/core/storage/token_store.dart';
 import 'package:smart_dispatch_mobile/features/auth/data/auth_providers.dart';
@@ -144,5 +146,52 @@ void main() {
     expect(find.byKey(const Key('operator-history-empty')), findsOneWidget);
     expect(find.text('No missions yet'), findsOneWidget);
     expect(find.text('Missions you resolve will show here.'), findsOneWidget);
+  });
+
+  testWidgets('error view is fully on screen and retry refetches', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    when(
+      () => harness.assignments.getMine(
+        page: 1,
+        limit: 20,
+        status: AssignmentStatus.resolved,
+      ),
+    ).thenThrow(const NoConnectionFailure());
+
+    await pumpHistory(tester);
+    await tester.pumpAndSettle();
+
+    // Regression: the error view used to render half outside the screen
+    // inside the RefreshIndicator.
+    final viewRect = tester.getRect(find.byType(ErrorView));
+    expect(viewRect.top, greaterThanOrEqualTo(0));
+    expect(viewRect.bottom, lessThanOrEqualTo(844));
+    expect(viewRect.left, greaterThanOrEqualTo(0));
+    expect(viewRect.right, lessThanOrEqualTo(390));
+    expect(find.text('Retry'), findsOneWidget);
+
+    // Retry refetches: with the repository now succeeding, the empty
+    // state replaces the error.
+    when(
+      () => harness.assignments.getMine(
+        page: 1,
+        limit: 20,
+        status: AssignmentStatus.resolved,
+      ),
+    ).thenAnswer(
+      (_) async =>
+          const AssignmentPage(items: [], page: 1, limit: 20, total: 0),
+    );
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ErrorView), findsNothing);
+    expect(find.text('No missions yet'), findsOneWidget);
   });
 }

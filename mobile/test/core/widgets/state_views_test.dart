@@ -81,6 +81,39 @@ void main() {
     expect(retries, 1);
   });
 
+  testWidgets('error view stays on screen in a short viewport', (tester) async {
+    tester.view.physicalSize = const Size(390, 200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    var retries = 0;
+    await tester.pumpWidget(
+      _host(
+        ErrorView(
+          failure: const NoConnectionFailure(),
+          onRetry: () => retries++,
+        ),
+        const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // No overflow, the title is inside the viewport, and the content
+    // scrolls so Retry can be reached by scrolling.
+    expect(tester.takeException(), isNull);
+    final viewRect = tester.getRect(find.byType(ErrorView));
+    expect(viewRect.top, greaterThanOrEqualTo(0));
+    expect(viewRect.bottom, lessThanOrEqualTo(200));
+    final titleRect = tester.getRect(find.text('Something went wrong'));
+    expect(titleRect.top, greaterThanOrEqualTo(viewRect.top));
+    expect(titleRect.bottom, lessThanOrEqualTo(viewRect.bottom));
+
+    await tester.scrollUntilVisible(find.text('Retry'), 100);
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    expect(retries, 1);
+  });
+
   testWidgets('failure text is available in Arabic', (tester) async {
     await tester.pumpWidget(
       _host(

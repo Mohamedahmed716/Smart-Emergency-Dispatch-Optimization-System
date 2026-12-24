@@ -190,6 +190,7 @@ class _MyIncidentsScreenState extends ConsumerState<MyIncidentsScreen> {
                           Text(
                             failureMessage(state.refreshError!, l10n),
                             key: const Key('my-incidents-refresh-error'),
+                            textAlign: TextAlign.center,
                             style: styles.meta.copyWith(color: colors.danger),
                           ),
                           const SizedBox(height: AppSpacing.md),

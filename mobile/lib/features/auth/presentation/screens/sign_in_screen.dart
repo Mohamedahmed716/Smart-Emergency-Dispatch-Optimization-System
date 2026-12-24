@@ -148,6 +148,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       Text(
                         errorMessage,
                         key: const Key('sign-in-error'),
+                        textAlign: TextAlign.center,
                         style: styles.meta.copyWith(color: colors.danger),
                       ),
                     ],

@@ -385,6 +385,7 @@ class _OffDutyContent extends StatelessWidget {
                 ? l10n.operatorBusyConflict
                 : failureMessage(actionFailure!, l10n),
             key: const Key('operator-duty-error'),
+            textAlign: TextAlign.center,
             style: styles.body.copyWith(color: colors.danger),
           ),
         ],
@@ -548,6 +549,7 @@ class _WaitingPanel extends StatelessWidget {
             Text(
               l10n.operatorBusyConflict,
               key: const Key('operator-duty-error'),
+              textAlign: TextAlign.center,
               style: styles.meta.copyWith(color: colors.danger),
             ),
           ] else if (actionFailure != null) ...[
@@ -555,6 +557,7 @@ class _WaitingPanel extends StatelessWidget {
             Text(
               failureMessage(actionFailure!, l10n),
               key: const Key('operator-duty-error'),
+              textAlign: TextAlign.center,
               style: styles.meta.copyWith(color: colors.danger),
             ),
           ],

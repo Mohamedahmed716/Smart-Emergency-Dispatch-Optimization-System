@@ -177,6 +177,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       Text(
                         errorMessage,
                         key: const Key('sign-up-error'),
+                        textAlign: TextAlign.center,
                         style: styles.meta.copyWith(color: colors.danger),
                       ),
                     ],
